@@ -1146,6 +1146,77 @@ static void figure_build_screen_xform_bake(GEMatrix* out)
     ge_set_transform(GETransform::World, &g_matWorld);
 }
 
+// Enhanced characters: make the light continuous where body pieces meet.
+//
+// Normals are computed per piece (calc_prim_normals), so at a joint the two
+// pieces have unrelated normals and the light breaks there. Blend each normal
+// with those of nearby vertices of the connected pieces. The vertices of two
+// pieces do not coincide, so the closer the neighbour, the stronger the blend.
+//
+// Person rigs only: they are the ones with a known parent/child hierarchy.
+// Runs once per mesh build.
+static void figure_match_seam_normals(std::vector<GESkinVertex>& verts)
+{
+    // Measured on the 15-part models of DARCI1.all and rthug.all: the vertices
+    // of two connected pieces are mostly 1-7 units apart at the joint (a person
+    // is about 150 units tall).
+    constexpr float SEAM_RADIUS = 8.0f;
+    // Normals further apart than 90 degrees belong to different sides of the
+    // body (front and back of a thin wrist) or to a real edge: leave them alone.
+    constexpr float MIN_COS = 0.0f;
+
+    const size_t n = verts.size();
+    struct Normal {
+        float x, y, z;
+    };
+    // Source normals are kept apart from the results, so the order of the
+    // vertices does not matter.
+    std::vector<Normal> src(n);
+    for (size_t i = 0; i < n; ++i) {
+        const GESkinVertex& v = verts[i];
+        const float len = sqrtf(v.nx * v.nx + v.ny * v.ny + v.nz * v.nz);
+        const float inv = len > 0.0f ? 1.0f / len : 0.0f;
+        src[i] = { v.nx * inv, v.ny * inv, v.nz * inv };
+    }
+
+    for (size_t i = 0; i < n; ++i) {
+        const int bone_i = verts[i].bones[0];
+        Normal sum = { 0.0f, 0.0f, 0.0f };
+        float weight_sum = 0.0f;
+        float weight_max = 0.0f;
+        for (size_t j = 0; j < n; ++j) {
+            const int bone_j = verts[j].bones[0];
+            if (body_part_parent[bone_i] != bone_j && body_part_parent[bone_j] != bone_i)
+                continue;
+            const float dx = verts[j].x - verts[i].x;
+            const float dy = verts[j].y - verts[i].y;
+            const float dz = verts[j].z - verts[i].z;
+            const float dist = sqrtf(dx * dx + dy * dy + dz * dz);
+            if (dist >= SEAM_RADIUS)
+                continue;
+            const float cos_ij = src[i].x * src[j].x + src[i].y * src[j].y + src[i].z * src[j].z;
+            if (cos_ij <= MIN_COS)
+                continue;
+            const float weight = 1.0f - dist / SEAM_RADIUS;
+            sum.x += src[j].x * weight;
+            sum.y += src[j].y * weight;
+            sum.z += src[j].z * weight;
+            weight_sum += weight;
+            if (weight > weight_max)
+                weight_max = weight;
+        }
+        if (weight_sum <= 0.0f)
+            continue;
+        // Weighted average of the neighbours, added with the weight of the
+        // closest one: coinciding vertices end up with the same normal. The
+        // shader normalises the result.
+        const float scale = weight_max / weight_sum;
+        verts[i].nx = src[i].x + sum.x * scale;
+        verts[i].ny = src[i].y + sum.y * scale;
+        verts[i].nz = src[i].z + sum.z * scale;
+    }
+}
+
 // Build the world-skin consolidated GPU mesh for one TomsPrimObject.
 // Every vertex (and normal) is pre-multiplied by bind_world[bMatIndex]
 // of the rig's chunk, so the resulting mesh lives in a single shared
@@ -1404,6 +1475,9 @@ static bool figure_build_consolidated_skin_world(TomsPrimObject* pPrimObj,
             }
         }
     }
+
+    if (bone_count == POSE_PERSON_BONE_COUNT && ge_enhanced_characters_enabled())
+        figure_match_seam_normals(verts);
 
     GESkinMesh* mesh = ge_skin_mesh_create(
         verts.data(), (uint32_t)verts.size(),
@@ -2844,6 +2918,7 @@ void FIGURE_draw_hierarchical_prim_recurse(Thing* p_person)
     float skin_palette_world[POSE_MAX_BONES * 12];
     GEMatrix screen_xform_world = {};
     float lightdir_world[3] = { 0.0f, 0.0f, 0.0f };
+    const float camera_pos_world[3] = { POLY_cam_x, POLY_cam_y, POLY_cam_z };
 
     ASSERT(p_person->Genus.Person);
     ASSERT(p_person->Draw.Tweened);
@@ -2938,6 +3013,7 @@ void FIGURE_draw_hierarchical_prim_recurse(Thing* p_person)
                 POSE_PERSON_BONE_COUNT,
                 &screen_xform_world,
                 lightdir_world,
+                camera_pos_world,
                 g_mm_fog_view_z,
                 /*unlit=*/true,
                 fadeStart, fadeStep);
@@ -3263,6 +3339,7 @@ void ANIM_obj_draw(Thing* p_thing, DrawTween* dt)
     float skin_palette[POSE_MAX_BONES * 12];
     GEMatrix screen_xform = {};
     float lightdir[3] = { 0.0f, 0.0f, 0.0f };
+    const float camera_pos_world[3] = { POLY_cam_x, POLY_cam_y, POLY_cam_z };
     figure_build_skin_world_palette(current, bind_inv, bone_count, skin_palette);
     figure_build_screen_xform_bake(&screen_xform);
     {
@@ -3306,6 +3383,7 @@ void ANIM_obj_draw(Thing* p_thing, DrawTween* dt)
                 (uint32_t)bone_count,
                 &screen_xform,
                 lightdir,
+                camera_pos_world,
                 g_mm_fog_view_z,
                 /*unlit=*/true,
                 fadeStart, fadeStep);

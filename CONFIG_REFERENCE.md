@@ -62,6 +62,7 @@ Display and rendering settings. All config-file-only unless noted.
 | `render_scale` | float (0.25–1.0) | `1.0` | Internal render resolution scale. `1.0` = native; lower values render smaller and upscale (faster on weak GPUs). |
 | `antialiasing` | bool | `true` | Post-process anti-aliasing. |
 | `crt_effect` | bool | `false` | CRT-style scanline post-process filter. |
+| `enhanced_characters` | bool | `false` | Better-looking characters: smooth per-pixel lighting with a soft highlight and a faint light edge. `false` = the original look. |
 
 ### Detail toggles
 

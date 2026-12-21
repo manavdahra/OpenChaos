@@ -21,6 +21,7 @@
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string>
 
 // ---------------------------------------------------------------------------
 // Backend-local state
@@ -514,35 +515,42 @@ static GLint s_ss_u_shadow_proj = -1; // world -> shadow-clip (per person)
 // Bind-space verts + clean world skin palette (skin = current * inv_bind),
 // projected by a per-character camera*projection*viewport bake.
 // Shares the same fragment shader as TL/skin (common_frag.glsl).
-static GLuint s_program_skin_world = 0;
-static GLint s_sw_u_skin = -1; // 15 * 3 vec4 = world skin (M*v form)
-static GLint s_sw_u_screen_xform = -1; // 1 GEMatrix (camera*proj*viewport bake)
-static GLint s_sw_u_lightdir_world = -1; // vec3 (MM_vLightDir, world space)
-static GLint s_sw_u_fade_start = -1; // ramp endpoint at idx 0 (vec3, 0..255)
-static GLint s_sw_u_fade_step = -1; // per-index delta (vec3, 0..255)
-static GLint s_sw_u_skin_unlit = -1;
-static GLint s_sw_u_viewport = -1;
-static GLint s_sw_u_zclip = -1;
-static GLint s_sw_u_fog_view_z = -1;
-static GLint s_sw_u_fog_fade_start = -1;
-static GLint s_sw_u_fog_fade_scale = -1;
-// Frag-shader uniform locations (texture, alpha, fog, ...). Same fragment
-// shader as the other skin programs — same set of uniforms.
-static GLint s_sw_u_has_texture = -1;
-static GLint s_sw_u_texture = -1;
-static GLint s_sw_u_texture_blend = -1;
-static GLint s_sw_u_alpha_test_enabled = -1;
-static GLint s_sw_u_alpha_ref = -1;
-static GLint s_sw_u_alpha_func = -1;
-static GLint s_sw_u_fog_enabled = -1;
-static GLint s_sw_u_fog_color = -1;
-static GLint s_sw_u_fog_near = -1;
-static GLint s_sw_u_fog_far = -1;
-static GLint s_sw_u_specular_enabled = -1;
-static GLint s_sw_u_color_key_enabled = -1;
-static GLint s_sw_u_tex_has_alpha = -1;
-static GLint s_sw_u_farfacet_mode = -1;
-static GLint s_sw_u_view_z_tl_scale = -1;
+struct SkinWorldProgram {
+    GLuint program = 0;
+    GLint u_skin = -1; // 15 * 3 vec4 = world skin (M*v form)
+    GLint u_screen_xform = -1; // 1 GEMatrix (camera*proj*viewport bake)
+    GLint u_lightdir_world = -1; // vec3 (MM_vLightDir, world space)
+    GLint u_fade_start = -1; // ramp endpoint at idx 0 (vec3, 0..255)
+    GLint u_fade_step = -1; // per-index delta (vec3, 0..255)
+    GLint u_skin_unlit = -1;
+    GLint u_viewport = -1;
+    GLint u_zclip = -1;
+    GLint u_fog_view_z = -1;
+    GLint u_fog_fade_start = -1;
+    GLint u_fog_fade_scale = -1;
+    // Frag-shader uniform locations (texture, alpha, fog, ...). Same fragment
+    // shader as the other skin programs — same set of uniforms.
+    GLint u_has_texture = -1;
+    GLint u_texture = -1;
+    GLint u_texture_blend = -1;
+    GLint u_alpha_test_enabled = -1;
+    GLint u_alpha_ref = -1;
+    GLint u_alpha_func = -1;
+    GLint u_fog_enabled = -1;
+    GLint u_fog_color = -1;
+    GLint u_fog_near = -1;
+    GLint u_fog_far = -1;
+    GLint u_specular_enabled = -1;
+    GLint u_color_key_enabled = -1;
+    GLint u_tex_has_alpha = -1;
+    GLint u_farfacet_mode = -1;
+    GLint u_view_z_tl_scale = -1;
+    GLint u_camera_pos_world = -1; // enhanced variant only
+};
+static SkinWorldProgram s_skin_world; // original look
+// Per-pixel lighting variant (config video.enhanced_characters). program stays
+// 0 when the setting is off; the original program is used then.
+static SkinWorldProgram s_skin_world_enhanced;
 
 // Reflection-skin program — skeletal_skinning_phase2_plan.md P2-I.
 // Bind-space verts + clean world skin palette (shared with body and
@@ -702,6 +710,59 @@ static void setup_vao_skin(GLuint vao, GLuint vbo, GLuint ebo)
     glBindVertexArray(0);
 }
 
+bool ge_enhanced_characters_enabled()
+{
+    // Read once: the shader program and the character meshes depend on it.
+    static const bool enabled = OC_CONFIG_get_int("video", "enhanced_characters", 0) != 0;
+    return enabled;
+}
+
+// Returns the shader source with "#define <name>" inserted right after its
+// #version line (which GLSL requires to come first).
+static std::string shader_with_define(const char* source, const char* name)
+{
+    std::string out(source);
+    const size_t version_pos = out.find("#version");
+    const size_t line_end = out.find('\n', version_pos);
+    out.insert(line_end + 1, std::string("#define ") + name + "\n");
+    return out;
+}
+
+// Compile one variant of the world-skin program and cache its uniforms.
+static bool init_skin_world_program(SkinWorldProgram* p, const char* vert, const char* frag)
+{
+    p->program = gl_shader_create_program(vert, frag);
+    if (!p->program)
+        return false;
+    p->u_skin = glGetUniformLocation(p->program, "u_skin");
+    p->u_screen_xform = glGetUniformLocation(p->program, "u_screen_xform");
+    p->u_lightdir_world = glGetUniformLocation(p->program, "u_lightdir_world");
+    p->u_fade_start = glGetUniformLocation(p->program, "u_fade_start");
+    p->u_fade_step = glGetUniformLocation(p->program, "u_fade_step");
+    p->u_skin_unlit = glGetUniformLocation(p->program, "u_skin_unlit");
+    p->u_viewport = glGetUniformLocation(p->program, "u_viewport");
+    p->u_zclip = glGetUniformLocation(p->program, "u_zclip");
+    p->u_fog_view_z = glGetUniformLocation(p->program, "u_fog_view_z");
+    p->u_fog_fade_start = glGetUniformLocation(p->program, "u_fog_fade_start");
+    p->u_fog_fade_scale = glGetUniformLocation(p->program, "u_fog_fade_scale");
+    p->u_camera_pos_world = glGetUniformLocation(p->program, "u_camera_pos_world");
+    cache_frag_uniforms(p->program,
+        &p->u_has_texture, &p->u_texture, &p->u_texture_blend,
+        &p->u_alpha_test_enabled, &p->u_alpha_ref, &p->u_alpha_func,
+        &p->u_fog_enabled, &p->u_fog_color, &p->u_fog_near, &p->u_fog_far,
+        &p->u_specular_enabled, &p->u_color_key_enabled, &p->u_tex_has_alpha,
+        &p->u_farfacet_mode);
+    p->u_view_z_tl_scale = glGetUniformLocation(p->program, "u_view_z_tl_scale");
+    glUseProgram(p->program);
+    glUniform1f(p->u_view_z_tl_scale, 1.0f / POLY_ZCLIP_PLANE);
+    glUniform1f(p->u_zclip, POLY_ZCLIP_PLANE);
+    glUniform1f(p->u_fog_fade_start, POLY_FADEOUT_START);
+    glUniform1f(p->u_fog_fade_scale,
+        256.0f / (POLY_FADEOUT_END - POLY_FADEOUT_START));
+    glUseProgram(0);
+    return true;
+}
+
 // Set up VAO for GEVertexLit layout: 32 bytes per vertex.
 // [0..11] vec3 position (x,y,z)  [12..15] uint32 _reserved
 // [16..19] u8x4 color (BGRA)    [20..23] u8x4 specular (BGRA)
@@ -758,36 +819,18 @@ static bool init_shaders()
     // fragment shader as TL / baked-skin; the only thing the new vertex
     // shader changes is how positions/normals/colors reach the fragment
     // stage.
-    s_program_skin_world = gl_shader_create_program(SHADER_SKIN_WORLD_VERT, SHADER_FRAG);
-    if (!s_program_skin_world) {
+    if (!init_skin_world_program(&s_skin_world, SHADER_SKIN_WORLD_VERT, SHADER_FRAG)) {
         fprintf(stderr, "Failed to create world-skin shader program\n");
         return false;
     }
-    s_sw_u_skin = glGetUniformLocation(s_program_skin_world, "u_skin");
-    s_sw_u_screen_xform = glGetUniformLocation(s_program_skin_world, "u_screen_xform");
-    s_sw_u_lightdir_world = glGetUniformLocation(s_program_skin_world, "u_lightdir_world");
-    s_sw_u_fade_start = glGetUniformLocation(s_program_skin_world, "u_fade_start");
-    s_sw_u_fade_step = glGetUniformLocation(s_program_skin_world, "u_fade_step");
-    s_sw_u_skin_unlit = glGetUniformLocation(s_program_skin_world, "u_skin_unlit");
-    s_sw_u_viewport = glGetUniformLocation(s_program_skin_world, "u_viewport");
-    s_sw_u_zclip = glGetUniformLocation(s_program_skin_world, "u_zclip");
-    s_sw_u_fog_view_z = glGetUniformLocation(s_program_skin_world, "u_fog_view_z");
-    s_sw_u_fog_fade_start = glGetUniformLocation(s_program_skin_world, "u_fog_fade_start");
-    s_sw_u_fog_fade_scale = glGetUniformLocation(s_program_skin_world, "u_fog_fade_scale");
-    cache_frag_uniforms(s_program_skin_world,
-        &s_sw_u_has_texture, &s_sw_u_texture, &s_sw_u_texture_blend,
-        &s_sw_u_alpha_test_enabled, &s_sw_u_alpha_ref, &s_sw_u_alpha_func,
-        &s_sw_u_fog_enabled, &s_sw_u_fog_color, &s_sw_u_fog_near, &s_sw_u_fog_far,
-        &s_sw_u_specular_enabled, &s_sw_u_color_key_enabled, &s_sw_u_tex_has_alpha,
-        &s_sw_u_farfacet_mode);
-    s_sw_u_view_z_tl_scale = glGetUniformLocation(s_program_skin_world, "u_view_z_tl_scale");
-    glUseProgram(s_program_skin_world);
-    glUniform1f(s_sw_u_view_z_tl_scale, 1.0f / POLY_ZCLIP_PLANE);
-    glUniform1f(s_sw_u_zclip, POLY_ZCLIP_PLANE);
-    glUniform1f(s_sw_u_fog_fade_start, POLY_FADEOUT_START);
-    glUniform1f(s_sw_u_fog_fade_scale,
-        256.0f / (POLY_FADEOUT_END - POLY_FADEOUT_START));
-    glUseProgram(0);
+    if (ge_enhanced_characters_enabled()) {
+        const std::string vert = shader_with_define(SHADER_SKIN_WORLD_VERT, "ENHANCED_CHARACTER");
+        const std::string frag = shader_with_define(SHADER_FRAG, "ENHANCED_CHARACTER");
+        if (!init_skin_world_program(&s_skin_world_enhanced, vert.c_str(), frag.c_str())) {
+            // Not fatal: characters keep the original lighting.
+            fprintf(stderr, "Failed to create enhanced character shader program\n");
+        }
+    }
 
     // Reflection-skin program — P2-I. Shares the fragment shader and frag
     // uniform set with body / TL. The vertex shader mirrors Y about the
@@ -1587,12 +1630,18 @@ static void skin_world_bind_and_set_uniforms(
     const float* skin_palette, uint32_t bone_count,
     const struct GEMatrix* screen_xform,
     const float* lightdir_world,
+    const float* camera_pos_world,
     float fog_view_z,
     bool unlit, const float* fade_start, const float* fade_step)
 {
-    if (s_cached_program != s_program_skin_world) {
-        glUseProgram(s_program_skin_world);
-        s_cached_program = s_program_skin_world;
+    const bool do_ramp = unlit && fade_start && fade_step;
+    // The enhanced variant only replaces the ramp lighting.
+    const bool enhanced = s_skin_world_enhanced.program && do_ramp && lightdir_world && camera_pos_world;
+    const SkinWorldProgram& p = enhanced ? s_skin_world_enhanced : s_skin_world;
+
+    if (s_cached_program != p.program) {
+        glUseProgram(p.program);
+        s_cached_program = p.program;
         s_uniforms_ever_uploaded = false; // shared TL snapshot now stale
     }
 
@@ -1602,36 +1651,38 @@ static void skin_world_bind_and_set_uniforms(
     // Per-bone WORLD skin: 3 vec4 per bone (rotation rows with translation
     // in .w). Caller builds  skin = current * inv_bind  with the rotation
     // already pre-divided by 32768 (so it lands at scale 1.0 here).
-    glUniform4fv(s_sw_u_skin, (GLsizei)(bone_count * 3), skin_palette);
+    glUniform4fv(p.u_skin, (GLsizei)(bone_count * 3), skin_palette);
 
     // Per-character screen bake (camera * projection * viewport), 1 GEMatrix.
-    glUniform4fv(s_sw_u_screen_xform, 4,
+    glUniform4fv(p.u_screen_xform, 4,
         reinterpret_cast<const float*>(screen_xform));
 
     // Light direction in WORLD space (MM_vLightDir directly). The bone-local
     // pre-transform the baked path needed is unnecessary here — the shader
     // dots normal with this in world space.
     if (lightdir_world) {
-        glUniform3fv(s_sw_u_lightdir_world, 1, lightdir_world);
+        glUniform3fv(p.u_lightdir_world, 1, lightdir_world);
     }
-    bool do_ramp = unlit && fade_start && fade_step;
     if (do_ramp) {
-        glUniform3fv(s_sw_u_fade_start, 1, fade_start);
-        glUniform3fv(s_sw_u_fade_step, 1, fade_step);
+        glUniform3fv(p.u_fade_start, 1, fade_start);
+        glUniform3fv(p.u_fade_step, 1, fade_step);
     }
-    glUniform1i(s_sw_u_skin_unlit, do_ramp ? 1 : 0);
-    glUniform1f(s_sw_u_fog_view_z, fog_view_z);
+    if (enhanced) {
+        glUniform3fv(p.u_camera_pos_world, 1, camera_pos_world);
+    }
+    glUniform1i(p.u_skin_unlit, do_ramp ? 1 : 0);
+    glUniform1f(p.u_fog_view_z, fog_view_z);
 
-    glUniform4f(s_sw_u_viewport,
+    glUniform4f(p.u_viewport,
         (float)s_vp_x, (float)s_vp_y, (float)s_vp_w, (float)s_vp_h);
 
     bool has_tex = (s_bound_texture != GE_TEXTURE_NONE);
-    glUniform1i(s_sw_u_tex_has_alpha, s_bound_texture_has_alpha ? 1 : 0);
-    glUniform1i(s_sw_u_has_texture, has_tex ? 1 : 0);
+    glUniform1i(p.u_tex_has_alpha, s_bound_texture_has_alpha ? 1 : 0);
+    glUniform1i(p.u_has_texture, has_tex ? 1 : 0);
     if (has_tex) {
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, s_bound_texture);
-        glUniform1i(s_sw_u_texture, 0);
+        glUniform1i(p.u_texture, 0);
         GLint gl_mag = (s_tex_filter_mag == GETextureFilter::Nearest) ? GL_NEAREST : GL_LINEAR;
         GLint gl_min;
         if (s_bound_texture_has_mipmaps)
@@ -1644,22 +1695,22 @@ static void skin_world_bind_and_set_uniforms(
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, gl_wrap);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, gl_wrap);
     }
-    glUniform1i(s_sw_u_texture_blend, static_cast<int>(s_texture_blend));
-    glUniform1i(s_sw_u_alpha_test_enabled, s_alpha_test_enabled ? 1 : 0);
-    glUniform1f(s_sw_u_alpha_ref, s_alpha_ref / 255.0f);
-    glUniform1i(s_sw_u_alpha_func, static_cast<int>(s_alpha_func));
-    glUniform1i(s_sw_u_fog_enabled, s_fog_enabled ? 1 : 0);
+    glUniform1i(p.u_texture_blend, static_cast<int>(s_texture_blend));
+    glUniform1i(p.u_alpha_test_enabled, s_alpha_test_enabled ? 1 : 0);
+    glUniform1f(p.u_alpha_ref, s_alpha_ref / 255.0f);
+    glUniform1i(p.u_alpha_func, static_cast<int>(s_alpha_func));
+    glUniform1i(p.u_fog_enabled, s_fog_enabled ? 1 : 0);
     if (s_fog_enabled) {
         float fr = ((s_fog_color >> 16) & 0xFF) / 255.0f;
         float fg = ((s_fog_color >> 8) & 0xFF) / 255.0f;
         float fb = ((s_fog_color >> 0) & 0xFF) / 255.0f;
-        glUniform3f(s_sw_u_fog_color, fr, fg, fb);
-        glUniform1f(s_sw_u_fog_near, s_fog_near);
-        glUniform1f(s_sw_u_fog_far, s_fog_far);
+        glUniform3f(p.u_fog_color, fr, fg, fb);
+        glUniform1f(p.u_fog_near, s_fog_near);
+        glUniform1f(p.u_fog_far, s_fog_far);
     }
-    glUniform1i(s_sw_u_specular_enabled, s_specular_enabled ? 1 : 0);
-    glUniform1i(s_sw_u_color_key_enabled, s_color_key_enabled ? 1 : 0);
-    glUniform1i(s_sw_u_farfacet_mode, s_farfacet_mode);
+    glUniform1i(p.u_specular_enabled, s_specular_enabled ? 1 : 0);
+    glUniform1i(p.u_color_key_enabled, s_color_key_enabled ? 1 : 0);
+    glUniform1i(p.u_farfacet_mode, s_farfacet_mode);
 }
 
 void ge_skin_world_draw_range(GESkinMesh* mesh,
@@ -1667,6 +1718,7 @@ void ge_skin_world_draw_range(GESkinMesh* mesh,
     const float* skin_palette, uint32_t bone_count,
     const struct GEMatrix* screen_xform,
     const float* lightdir_world,
+    const float* camera_pos_world,
     float fog_view_z,
     bool unlit,
     const float* fade_start, const float* fade_step)
@@ -1680,7 +1732,7 @@ void ge_skin_world_draw_range(GESkinMesh* mesh,
         return;
 
     skin_world_bind_and_set_uniforms(skin_palette, bone_count, screen_xform,
-        lightdir_world, fog_view_z, unlit, fade_start, fade_step);
+        lightdir_world, camera_pos_world, fog_view_z, unlit, fade_start, fade_step);
 
     glBindVertexArray(mesh->vao);
     const GLvoid* offset = (const GLvoid*)(uintptr_t)(index_start * sizeof(uint16_t));
