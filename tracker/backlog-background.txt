@@ -1,3 +1,13 @@
+134 camera 🟢 Mission starts with the camera behind the character (awaiting verification)
+
+
+
+
+135 ui 🟢 Screen-centre crosshair while a gun is out (awaiting verification)
+
+
+
+
 101 audio 🔵🟢 Environmental reverb (GitHub #9) (deferred)
 
 

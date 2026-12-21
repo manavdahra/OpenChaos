@@ -139,6 +139,9 @@ void ui_render_post_composition(void)
 
         PANEL_start();
 
+        // First, so the rest of the HUD draws over it.
+        PANEL_draw_crosshair(darci);
+
         if (!EWAY_stop_player_moving()) {
             EWAY_draw_hud_timers();
             PANEL_draw_buffered();

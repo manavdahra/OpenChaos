@@ -176,6 +176,10 @@ SLONG FC_alter_for_pos(FC_Cam* fc, SLONG* dheight, SLONG* ddist)
 // drifting back behind Darci ~this fast when the enemy circles around.
 #define FC_FIGHT_AUTO_PERIOD UC_PHYSICS_DESIGN_HZ // 1s
 
+// Height above the focus point the camera aims at while the character is alive
+// (original value from FC_process).
+#define FC_LOOKABOVE_DEFAULT 0xa000
+
 void FC_init(void)
 {
     SLONG i;
@@ -666,6 +670,34 @@ void FC_setup_initial_camera(SLONG cam)
     fc->toonear = UC_FALSE;
 }
 
+// Places the camera at its normal gameplay position behind the focus
+// character, looking the way they face, with no easing. Used at mission start
+// instead of FC_setup_initial_camera: that one starts in front of the character
+// and relies on auto get-behind to swing round, which MANUAL camera mode (mouse)
+// doesn't have, so the player was left looking at the character's face.
+void FC_setup_camera_behind(SLONG cam)
+{
+    ASSERT(WITHIN(cam, 0, FC_MAX_CAMS - 1));
+
+    FC_Cam* fc = &FC_cam[cam];
+
+    FC_force_camera_behind(cam);
+
+    fc->x = fc->want_x;
+    fc->y = fc->want_y;
+    fc->z = fc->want_z;
+
+    // FC_process hasn't run yet, so set the look height here; otherwise the
+    // first frames start pitched down at the character's feet.
+    fc->lookabove = FC_LOOKABOVE_DEFAULT;
+
+    FC_look_at_focus(fc);
+
+    fc->yaw = fc->want_yaw;
+    fc->pitch = fc->want_pitch;
+    fc->roll = fc->want_roll;
+}
+
 // uc_orig: FC_rotate_left (fallen/Source/fc.cpp)
 void FC_rotate_left(SLONG cam)
 {
@@ -1028,7 +1060,7 @@ void FC_process()
                 fc->lookabove -= 0x80 * TICK_RATIO >> TICK_SHIFT;
             }
         } else {
-            fc->lookabove = 0xa000;
+            fc->lookabove = FC_LOOKABOVE_DEFAULT;
         }
 
         // Cut-scene freeze.
