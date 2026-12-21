@@ -3,6 +3,7 @@
 
 #include "engine/graphics/geometry/figure.h"
 #include "engine/graphics/geometry/figure_globals.h"
+#include "engine/graphics/geometry/figure_rounding.h"
 
 // D3D, game types, and all subsystems needed throughout the original file.
 #include "engine/graphics/pipeline/aeng.h"
@@ -1312,6 +1313,25 @@ static void figure_blend_joints(std::vector<GESkinVertex>& verts, const std::vec
         const float share_max = (child == LEFT_HAND || child == RIGHT_HAND) ? SHARE_MAX_WRIST : SHARE_MAX;
         const GEMatrix& joint = bind_world[child];
 
+        // Triangles of the two pieces that a vertex inside the ball can reach.
+        constexpr float REACH = JOINT_RADIUS + BLEND_WIDTH;
+        const float joint_pos[3] = { joint._14, joint._24, joint._34 };
+        struct Corners {
+            float a[3], b[3], c[3];
+        };
+        std::vector<Corners> child_tris, parent_tris;
+        for (size_t t = 0; t + 2 < inds.size(); t += 3) {
+            const GESkinVertex& a = verts[inds[t]];
+            const int piece = a.bones[0]; // a triangle belongs to one piece
+            if (piece != child && piece != parent)
+                continue;
+            const GESkinVertex& b = verts[inds[t + 1]];
+            const GESkinVertex& c = verts[inds[t + 2]];
+            const Corners tri = { { a.x, a.y, a.z }, { b.x, b.y, b.z }, { c.x, c.y, c.z } };
+            if (figure_point_triangle_dist_sq(joint_pos, tri.a, tri.b, tri.c) < REACH * REACH)
+                (piece == child ? child_tris : parent_tris).push_back(tri);
+        }
+
         for (size_t i = 0; i < verts.size(); ++i) {
             const GESkinVertex& v = verts[i];
             const int own = v.bones[0];
@@ -1326,17 +1346,8 @@ static void figure_blend_joints(std::vector<GESkinVertex>& verts, const std::vec
 
             const float pos[3] = { v.x, v.y, v.z };
             float dist_sq = BLEND_WIDTH * BLEND_WIDTH;
-            for (size_t t = 0; t + 2 < inds.size(); t += 3) {
-                const GESkinVertex& a = verts[inds[t]];
-                if (a.bones[0] != other) // a triangle belongs to one piece
-                    continue;
-                const GESkinVertex& b = verts[inds[t + 1]];
-                const GESkinVertex& c = verts[inds[t + 2]];
-                const float pa[3] = { a.x, a.y, a.z };
-                const float pb[3] = { b.x, b.y, b.z };
-                const float pc[3] = { c.x, c.y, c.z };
-                dist_sq = std::min(dist_sq, figure_point_triangle_dist_sq(pos, pa, pb, pc));
-            }
+            for (const Corners& tri : other == child ? child_tris : parent_tris)
+                dist_sq = std::min(dist_sq, figure_point_triangle_dist_sq(pos, tri.a, tri.b, tri.c));
             const float by_surface = 1.0f - sqrtf(dist_sq) / BLEND_WIDTH;
             const float by_joint = std::min(1.0f, 2.0f * (1.0f - joint_dist / JOINT_RADIUS));
             shares[i][other] = share_max * by_surface * by_joint;
@@ -1557,9 +1568,11 @@ static bool figure_build_consolidated_skin_world(TomsPrimObject* pPrimObj,
     // Cost: per pair we scan `verts` up to twice (one side per direction).
     // Build-time only — once per mesh; result baked into the VBO weights.
     //
-    // Enhanced characters use figure_blend_joints instead (all joints).
+    // Enhanced characters use figure_blend_joints instead (all joints), after the
+    // model has been rounded.
     const bool enhanced_person = bone_count == POSE_PERSON_BONE_COUNT && ge_enhanced_characters_enabled();
     if (enhanced_person) {
+        figure_round_model(verts, inds, ranges, bind_world);
         figure_blend_joints(verts, inds, bind_world);
         figure_match_seam_normals(verts);
     } else if (bone_count == POSE_PERSON_BONE_COUNT) {

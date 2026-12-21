@@ -1,4 +1,4 @@
-139 render 🟢 Automatic rounding of character models (plan #136, after #44)
+140 render 🔴 Gaps at the elbows and pinched knees on some characters (found in #139)
 
 
 

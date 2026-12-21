@@ -27,7 +27,7 @@ Let the game load larger replacement textures for characters from an optional fo
   `~/Pictures/OpenChaos-138-darci-textures/` on the user's Mac. Update both when a texture changes.
 
 ## How to verify
-The user checked point 2. Points 3-5 moved to step 6 of the plan.
+The user checked point 2. Points 3-5 moved to the final step of the plan.
 
 1. Game closed. In the `video` section of `OpenChaos.config.json` set `"enhanced_characters": true`. Run
    `make r` (the lighting changed, so it must be built).

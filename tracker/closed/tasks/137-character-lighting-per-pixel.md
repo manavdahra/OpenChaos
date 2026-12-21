@@ -25,7 +25,7 @@ Also adds the "enhanced characters" setting used by the rest of the plan. With i
   two strengths in `common_frag.glsl`.
 
 ## How to verify
-The user confirmed the look (part of point 2). The rest moved to step 6 of the plan.
+The user confirmed the look (part of point 2). The rest moved to the final step of the plan.
 
 1. Game closed. In the `video` section of `OpenChaos.config.json` add `"enhanced_characters": true` (keep
    `vsync: false`, `fps_cap: 0`). Run `make run-release`.
