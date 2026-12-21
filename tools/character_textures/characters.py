@@ -16,13 +16,18 @@ CLOTH = 'cloth'  # realesrgan-x4plus: sharpest on clothes and metal
 SOFT = 'soft'  # realesr-animevideov3: hands and boots, where x4plus invents cracks
 FACE = 'face'  # 65% animevideov3, 35% x4plus: x4plus alone makes faces far angrier
 FACE_SOFT_SHARE = 0.65
+GENTLE_FACE = 'gentle face'  # 60% animevideov3, 40% the original enlarged smoothly: keeps Roper's expression
+GENTLE_SOFT_SHARE = 0.6
 POLICE_BACK = 'police back'  # cloth, with the lettering drawn again
+MAX_COLOUR_SHIFT = 2  # of 255: largest change of a picture's average colour
+EXTRA_FIX_ROUNDS = 2
 
 
-def pages(cloth=(), soft=(), face=(), extra=None):
+def pages(cloth=(), soft=(), face=(), gentle_face=(), extra=None):
     out = {p: CLOTH for p in cloth}
     out.update({p: SOFT for p in soft})
     out.update({p: FACE for p in face})
+    out.update({p: GENTLE_FACE for p in gentle_face})
     out.update(extra or {})
     return out
 
@@ -42,6 +47,13 @@ CHARACTERS = {
         face=[587, 602, 603, 678, 1158, 1159, 1186, 1187, 1228, 1229, 1237, 1238, 1251, 1252]),
     'civilians': pages(  # data/newciv.all and newcivf.all, colour scheme 1 only (see the README)
         cloth=[1260, 1261, 1263, 1266, 1267, 1269, 1270], soft=[1262, 1268], face=[582, 583, 1206, 1264, 1265, 1271, 1272]),
+    'main': pages(  # roper.all, roper2.all, banesuit.all (Bane's missions), trainer.all (combat tutorial)
+        cloth=[608, 610, 611, 612, 613, 614, 615, 616, 624, 626, 649, 650, 674, 1282, 1283, 1285, 1286, 1289, 1290,
+               1291, 1292],
+        # x4plus invents lines here: 617 knitted shirt into stripes, 1284 bag lettering into squiggles
+        soft=[609, 617, 620, 622, 623, 1284, 1293],
+        face=[693, 699, 700, 1287, 1288],
+        gentle_face=[618, 619]),  # Roper's head
 }
 
 
@@ -63,8 +75,19 @@ def police_back(a, x):
     return draw(x, 84, 184, 111, 141, 105.5, 146.5, 2.0, np.array([232, 220, 48.]), x)
 
 
+def load_all(game):
+    """Pages of every mission. Most are the same everywhere (mission2 first); some exist only in their missions."""
+    folder = os.path.join(game, 'clumps')
+    names = ['mission2.txc'] + sorted(n for n in os.listdir(folder) if n.endswith('.txc') and n != 'mission2.txc')
+    t = {}
+    for n in names:
+        for p, a in load(os.path.join(folder, n)).items():
+            t.setdefault(p, a)
+    return t
+
+
 def prepare(game, work, todo):
-    t = load(os.path.join(game, 'clumps', 'mission2.txc'))
+    t = load_all(game)
     os.makedirs(work + '/in', exist_ok=True)
     for p in todo:
         png('%s/in/%d.png' % (work, p), np.pad(t[p][..., :3], ((PAD, PAD), (PAD, PAD), (0, 0)), 'reflect'))
@@ -73,7 +96,7 @@ def prepare(game, work, todo):
 
 
 def build(game, work, todo):
-    t = load(os.path.join(game, 'clumps', 'mission2.txc'))
+    t = load_all(game)
 
     def crop(m, p):
         n = t[p].shape[0]
@@ -83,12 +106,19 @@ def build(game, work, todo):
     for p, kind in todo.items():
         a = t[p][..., :3].astype(float)
         x4, an = (crop(m, p) for m in MODELS)
-        x = {CLOTH: x4, POLICE_BACK: x4, SOFT: an, FACE: FACE_SOFT_SHARE * an + (1 - FACE_SOFT_SHARE) * x4}[kind]
+        if kind == GENTLE_FACE:
+            x = GENTLE_SOFT_SHARE * an + (1 - GENTLE_SOFT_SHARE) * rs(a, 4, lan, 3)
+        else:
+            x = {CLOTH: x4, POLICE_BACK: x4, SOFT: an, FACE: FACE_SOFT_SHARE * an + (1 - FACE_SOFT_SHARE) * x4}[kind]
         if kind == POLICE_BACK:
             x = police_back(a, x)
         else:
             x = fix(x, a)
-            assert abs(x.mean((0, 1)) - a.mean((0, 1))).max() < 2, (p, x.mean((0, 1)) - a.mean((0, 1)))
+            for _ in range(EXTRA_FIX_ROUNDS):  # strong contrast, clipped at black or white, needs more rounds
+                if abs(x.mean((0, 1)) - a.mean((0, 1))).max() < MAX_COLOUR_SHIFT:
+                    break
+                x = fix(x, a)
+            assert abs(x.mean((0, 1)) - a.mean((0, 1))).max() < MAX_COLOUR_SHIFT, (p, x.mean((0, 1)) - a.mean((0, 1)))
         n = x.shape[0]
         h = bytearray(18)
         h[2] = 2  # uncompressed true colour

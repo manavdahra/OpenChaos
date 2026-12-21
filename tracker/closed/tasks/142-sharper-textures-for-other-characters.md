@@ -1,6 +1,6 @@
 # 142 — Sharper textures for characters other than Darci
 
-- Status: 🟡 in progress
+- Status: closed 2026-12-21 (police officer, thugs, civilians colour scheme 1, main characters)
 - Area: render
 - Tags: feature
 - Created: 2026-12-21
@@ -14,21 +14,22 @@ Only Darci has sharper textures. Decide whether other characters get them too, a
 - The textures are derived from the original game art (rights holder: My Little Planet Ltd, see `legal/`): do not commit them or put them in releases without permission.
 - Police officer: checked in the game by the user, clearly better.
 - Thug file done (seven people besides the officer): checked in the game by the user, "much clearer now".
-- Common civilians: colour scheme 1 only (16 pictures), not seen in the game yet. Schemes 2-4 (`people3/`) would need a
+- Common civilians: colour scheme 1 only (16 pictures), checked in the game by the user. Schemes 2-4 (`people3/`) would need a
   game change; the user decided against it, the gain on plain clothes is small.
-- Next: main characters.
-- The sets are not in git. Master copy: `original_game_resources/enhanced/people2/` (ignored by git). Backups on the user's Mac: `~/Pictures/OpenChaos-142-police-textures.zip`, `OpenChaos-142-thug-textures.zip`, `OpenChaos-142-civilian-textures.zip`.
+- Main characters (Roper in both looks, Bane in his suit, the combat trainer): 35 pictures; Roper checked in the game by the user.
+  Roper's head uses a gentler mix that keeps more of the original, so his expression stays the same.
+- Not done: civilian colour schemes 2-4 (see above), four main-character pictures with transparent parts or flat colour.
+- The sets are not in git. Master copy: `original_game_resources/enhanced/people2/` (ignored by git). Backups on the user's Mac: `~/Pictures/OpenChaos-142-police-textures.zip`, `OpenChaos-142-thug-textures.zip`, `OpenChaos-142-civilian-textures.zip`, `OpenChaos-142-main-textures.zip`.
 
-## Resume here (written 2026-12-21, before moving to another computer)
+## Restore the textures on another computer
 Branch `docs/police-textures`. The game code for this is already in `main`; this branch has notes and scripts only.
 1. New computer: set the project up (`new_game/SETUP.md`), with the game's own files in `original_game_resources/`.
 2. Get the textures: unzip the user's backups (`OpenChaos-142-police-textures.zip`, `OpenChaos-142-thug-textures.zip`,
-   `OpenChaos-142-civilian-textures.zip`)
+   `OpenChaos-142-civilian-textures.zip`, `OpenChaos-142-main-textures.zip`)
    and copy their `enhanced/` into `original_game_resources/`, or make them again with
    [tools/character_textures](../../../tools/character_textures/README.md) (gives the same files).
    Darci's set is only in `OpenChaos-138-darci-textures.zip` (`enhanced/people/`).
 3. Build, run `make copy-resources`, set `enhanced_characters` to `true` in the `video` section of the new config file.
-4. Next step: the user decides about the main characters (Roper, Bane, ...); civilians are still to be seen in the game.
 
 ## How to verify
 `video.enhanced_characters` = `true`, start the release build with `make run-release`.
@@ -37,3 +38,6 @@ Branch `docs/police-textures`. The game code for this is already in `main`; this
 3. From the front: badge, zip and collar are clear; the face is still the same grumpy officer.
 4. Thugs (any mission with gangs, e.g. the green and brown hoods): symbols on the backs are clear, no cracks or
    blotches on chests and faces, colours as before.
+5. Civilians: men and women in plain clothes (scheme 1, e.g. the beige coat): tie, buttons and faces clearer.
+6. Roper (any mission where he appears): face the same expression as before, no white
+   squiggles on the red bag, the red knitted shirt without diagonal stripes.

@@ -43,3 +43,21 @@ Task: [../tasks/142-sharper-textures-for-other-characters.md](../tasks/142-sharp
 - The user: "if the gain is not high, then there is no point doing this change". No game change; the 30 `people3`
   pictures were removed from the game folders and the script (still in the civilian backup zip). Scheme 1 stays.
 - The user checked the thugs in the game: "they look much clearer now".
+
+## 2026-12-21 — main characters
+
+- `roper.all`, `roper2.all`, `banesuit.all`, `trainer.all`: 35 pictures in `people/` and `people2/`, the same in every
+  clump where they exist. The trainer's and Bane's pictures are only in some clumps, so the script now reads all clumps.
+  Left out: one flat-colour picture and three with transparent parts.
+- First try, checked on the models outside the game: Bane and the trainer good. Roper's face looked angrier,
+  `x4plus` drew a white squiggle on his red bag and turned the knitted shirt of his second look into diagonal stripes.
+- Fix: six of Roper's pictures (bag, shirt, three plain cloth pictures) use `animevideov3`; his head uses a new
+  "gentle face" mix, 60% `animevideov3` and 40% the original enlarged smoothly. One picture needed extra colour-fix
+  rounds to keep its average colour.
+- Installed in `original_game_resources/enhanced/` and the Release build; backup `OpenChaos-142-main-textures.zip`.
+
+## 2026-12-21 — in-game check, closed
+- The user checked in the game: a civilian in the brown suit (colour scheme 1) — tie, buttons, handkerchief and face
+  clear; Roper from the front and the back — same expression, no white squiggle on the bag (the faint lighter curve on
+  it is in the original too), the knitted shirt without stripes.
+- Closed on the user's word.

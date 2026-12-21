@@ -2,7 +2,7 @@
 
 Scripts that make the optional textures for `video.enhanced_characters` from your own copy of the game (tasks
 [#138](../../tracker/closed/tasks/138-sharper-character-textures.md) and
-[#142](../../tracker/active/tasks/142-sharper-textures-for-other-characters.md)). Done here: the police officer, the seven other people of the thug file and the common civilians (`characters.py` lists their pictures).
+[#142](../../tracker/closed/tasks/142-sharper-textures-for-other-characters.md)). Done here: the police officer, the seven other people of the thug file, the common civilians and the main characters: Roper in both looks, Bane in his suit and the combat trainer (`characters.py` lists their pictures).
 
 **Never commit the pictures or textures**, only the scripts: they are derived from the original game art.
 
@@ -12,7 +12,7 @@ macOS zip: `e0ad05580abfeb25f8d8fb55aaf7bedf552c375b5b4d9bd3c8d59764d2cc333a`).
 `GAME` is the folder with the game's `clumps/`, `WORK` a new folder outside the repository, `ESR` the unpacked upscaler.
 
 ```sh
-python3 characters.py prepare police GAME WORK      # or: thugs
+python3 characters.py prepare police GAME WORK      # or: thugs, civilians, main
 for m in realesrgan-x4plus realesr-animevideov3; do
   ESR/realesrgan-ncnn-vulkan -i WORK/in -o WORK/out/$m -n $m -s 4 -m ESR/models
 done

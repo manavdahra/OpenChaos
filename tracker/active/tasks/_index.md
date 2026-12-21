@@ -132,4 +132,3 @@
 | [134](134-mission-start-camera-behind-character.md) | camera | 🟡 | feature | **Mission starts with the camera behind the character** — the original front start only worked with the automatic swing; awaiting verification |
 | [135](135-screen-centre-crosshair.md) | ui | 🟡 | feature | **Screen-centre crosshair while a gun is out** — visual only, targeting unchanged; awaiting verification |
 | [141](141-enhanced-characters-speed-and-default.md) | render | 🔵 | feature | **Enhanced characters: speed on weak hardware, on or off by default** — compare FPS with `video.enhanced_characters` on and off, then decide the default; left from plan #136 |
-| [142](142-sharper-textures-for-other-characters.md) | render | 🟡 | feature | **Sharper textures for characters other than Darci** — decide whether to do them, and for whom first; police officer and thugs checked; civilians (one colour scheme) done; main characters open; left from plan #136 |
