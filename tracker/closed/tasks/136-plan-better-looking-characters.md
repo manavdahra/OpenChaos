@@ -28,7 +28,7 @@ Order: lighting first (improves every character, cheapest), textures second (ind
 6. ✅ [#140](140-character-elbow-and-knee-gaps.md) — close the gaps and ledges at elbows and knees
 7. ✅ Final check — the user checked the result in the game and it looks good; README updated
    > no FPS comparison with the setting on and off, and no test on weak hardware: moved to [#141](../../active/tasks/141-enhanced-characters-speed-and-default.md), together with the setting's default (stays off until then)
-   > sharper textures for other characters than Darci: moved to [#142](../../active/tasks/142-sharper-textures-for-other-characters.md)
+   > sharper textures for other characters than Darci: moved to [#142](142-sharper-textures-for-other-characters.md)
 
 ## Notes
 - Each step is checked by the user in the game before the next one starts.

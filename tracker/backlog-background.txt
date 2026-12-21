@@ -1,5 +1,4 @@
 141 render 🟢 Enhanced characters: speed on weak hardware, on or off by default (left from #136)
-142 render 🟢 Sharper textures for characters other than Darci (left from #136)
 
 
 
