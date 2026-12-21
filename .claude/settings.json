@@ -9,8 +9,8 @@
       "WebSearch"
     ],
     "deny": [
-      "Bash(git commit*)",
-      "Bash(git push*)",
+      "Bash(git push*--force*)",
+      "Bash(git push* -f*)",
       "Bash(git revert*)",
       "Bash(git reset*)",
       "Bash(git rebase*)",
