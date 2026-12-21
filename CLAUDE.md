@@ -114,10 +114,12 @@ a margin".
   added to ease navigation. Its C/C++ sources are UTF-8, with non-ASCII bytes in code written as escapes.
 - Existing `// uc_orig:` comments in `new_game/` map code to its original entity — keep them when moving code.
 - **⚠️ Mandatory self-review after any code changes** → skill `review`. Always, not only before a commit.
-- Commits are made by the user manually — never commit yourself.
-- **⚠️ Git — READ ONLY.** No mutating commands: `git checkout`, `git reset`, `git restore`, `git commit`,
-  `git stash`, `git revert`, `git clean`, `git mv` — FORBIDDEN. Only reading: `git status`, `git diff`, `git log`,
-  `git show`.
+- **Commit, push and open PRs only when the user explicitly asks.** Each request covers only the changes it names,
+  not later ones. Work on a new branch: never commit or push to `main`, never force-push.
+- **⚠️ Git — otherwise READ ONLY.** Reading is always fine: `git status`, `git diff`, `git log`, `git show`. For a
+  requested commit or PR, `git switch` and `git add` are allowed too. Commands that discard work or rewrite history
+  are FORBIDDEN: `git checkout`, `git reset`, `git restore`, `git stash`, `git revert`, `git rebase`, `git merge`,
+  `git clean`, `git mv`.
 - **⚠️⚠️⚠️ IMPORTANT: Building — rules:**
   - The user **ALWAYS** builds themself. **DON'T build after every edit** — it's unnecessary.
   - If the user says they already built — **DON'T run the build again, EVER**.
