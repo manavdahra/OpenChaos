@@ -560,6 +560,10 @@ GESkinMesh* ge_skin_mesh_create(const GESkinVertex* verts, uint32_t vert_count,
     const uint16_t* indices, uint32_t index_count, uint32_t palette_n);
 void ge_skin_mesh_destroy(GESkinMesh* mesh);
 
+// Config video.enhanced_characters (off by default), read once at startup:
+// better-looking characters. Off must give exactly the original look.
+bool ge_enhanced_characters_enabled();
+
 // World-skin draw — skeletal_skinning_phase2_plan.md P2-C.
 // Bind-space mesh + world-space skin palette (= current * inv_bind) +
 // per-character camera*projection*viewport bake. Skips the per-bone
@@ -575,6 +579,8 @@ void ge_skin_mesh_destroy(GESkinMesh* mesh);
 //                 per-bone transform).
 //   lightdir_world: 3 floats — MM_vLightDir, world space (NOT the
 //                 bone-local pre-transform the baked path needed).
+//   camera_pos_world: 3 floats, camera position in the same space as the
+//                 skinned vertices. Only the enhanced lighting uses it.
 //   fog_view_z:   per-character view-Z (g_mm_fog_view_z).
 //   unlit/fade:   when unlit, the shader computes per-vertex colour as
 //                 idx = clamp(int(((dot(N, L)/251)*0.5 + 0.5)*64), 0, 63);
@@ -590,6 +596,7 @@ void ge_skin_world_draw_range(GESkinMesh* mesh,
     const float* skin_palette, uint32_t bone_count,
     const struct GEMatrix* screen_xform,
     const float* lightdir_world,
+    const float* camera_pos_world,
     float fog_view_z,
     bool unlit,
     const float* fade_start, const float* fade_step);

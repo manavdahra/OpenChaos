@@ -1,7 +1,7 @@
-Updated: 2026-10-27
+Updated: 2026-12-21
 
-**Current:** [#1](active/tasks/1-plan-getting-back-to-the-project-after.md) — "plan for getting back to the project" (since 2026-10-27)
-**Previously:** —
+**Current:** [#1](active/tasks/1-plan-getting-back-to-the-project-after.md) — "plan for getting back to the project" (again since 2026-12-21; one step left)
+**Previously:** [#136](closed/tasks/136-plan-better-looking-characters.md) — "the character plan" (2026-12-21, done)
 
 - [#1](active/tasks/1-plan-getting-back-to-the-project-after.md) project — **getting back to the project after 1.0** (targeted) — called "plan for getting back to the project"
 - [#3](active/tasks/3-plan-architecture-refactoring.md) architecture — **architecture refactoring** (targeted)

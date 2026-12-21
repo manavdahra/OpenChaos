@@ -63,6 +63,14 @@ uniform float u_fog_view_z;     // g_mm_fog_view_z (per character)
 uniform float u_fog_fade_start; // POLY_FADEOUT_START
 uniform float u_fog_fade_scale; // 256 / (POLY_FADEOUT_END - POLY_FADEOUT_START)
 
+#ifdef ENHANCED_CHARACTER
+// Per-pixel lighting variant (config video.enhanced_characters): the light
+// is computed in common_frag.glsl, this shader only hands over its inputs.
+uniform vec3  u_camera_pos_world;
+out vec3  v_world_normal; // unit; points INTO the body, see common_frag.glsl
+out vec3  v_to_camera;    // world space, not normalised
+#endif
+
 out vec4  v_color;
 out vec4  v_specular;
 out vec2  v_texcoord;
@@ -154,6 +162,11 @@ void main()
     }
 
     // --- Color (1B): half-Lambert ramp lookup, world-space dot ----------------
+#ifdef ENHANCED_CHARACTER
+    v_world_normal = normalize(world_normal);
+    v_to_camera    = u_camera_pos_world - world_pos;
+    v_color        = vec4(0.0); // RGB is computed per pixel; alpha 0 as in the ramp below
+#else
     if (u_skin_unlit != 0) {
         // Replica of the legacy CPU half-Lambert ramp lookup, but with
         // the dot taken in WORLD space (u_lightdir_world is uploaded
@@ -180,6 +193,7 @@ void main()
     } else {
         v_color = a_color.zyxw; // lit path: per-vertex color (1A behaviour)
     }
+#endif
 
     // --- Fog (1C): flat per-character factor, exact CPU replica -----------
     int   fe    = int((u_fog_view_z - u_fog_fade_start) * u_fog_fade_scale);

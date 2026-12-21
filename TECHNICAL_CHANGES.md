@@ -22,6 +22,7 @@ Major technical and architectural changes made to the codebase, relative to the 
 - Renderer replaced: Direct3D 6 → OpenGL 4.1 core.
 - Fixed-function pipeline reimplemented as GLSL shaders.
 - Full skeletal animation: characters (bodies, shadows, and puddle reflections) are now GPU-skinned — real skeletal animation rather than the original's approximation of it.
+- Optional better-looking characters, off by default (`enhanced_characters` in the config): people get per-pixel lighting, smooth joints without gaps at elbows and knees, and rounder shapes, built from the original models at run time. Sharper character textures can be added as loose files (none are included).
 - Resolution unlocked — no longer hardcoded to 640×480 4:3: windowed and fullscreen modes, with support for different screen aspect ratios. The UI is adaptive/responsive in places, adjusting to the resolution and aspect ratio.
 - Scene rendered into an offscreen FBO with a composition pass — the foundation for further post-processing (the CRT/scanline shader is one example built on top of it).
 - Puddle reflections / wibble reworked.

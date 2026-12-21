@@ -62,9 +62,82 @@ uniform sampler2D u_overlay_tex;
 
 out vec4 frag_color;
 
+// ──────────────────────────────────────────────────────────────────────────
+// Enhanced character lighting (config video.enhanced_characters).
+//
+// Compiled only into the character variant of this shader (core.cpp adds the
+// define), so the rest of the scene does not pay for it.
+//
+// Direction convention: the game's model normals point INTO the body and
+// u_lightdir_world points AWAY from the light. The base light only needs their
+// dot product, where the two signs cancel; the highlight and the light edge
+// also use the camera direction and need the true directions, hence the minuses.
+#ifdef ENHANCED_CHARACTER
+in vec3 v_world_normal;
+in vec3 v_to_camera;
+
+uniform vec3 u_lightdir_world; // MM_vLightDir * LIGHT_DIR_SCALE
+uniform vec3 u_fade_start;     // light ramp, 0..255 — see skin_world_vert.glsl
+uniform vec3 u_fade_step;
+
+// Same values as in the per-vertex ramp of skin_world_vert.glsl.
+const float LIGHT_DIR_SCALE = 251.0;
+const float RAMP_STEPS      = 64.0;
+// The original truncates to a whole ramp step, i.e. is half a step darker on
+// average. Subtracting it keeps the overall brightness the same.
+const float RAMP_TRUNCATION = 0.5;
+
+// Tuned by eye, both deliberately weak.
+const float HIGHLIGHT_STRENGTH = 0.18; // share of the scene's directional light
+const float EDGE_STRENGTH      = 0.20; // share of the character's mid light level
+// The highlight fades in over this range of cos(normal, light), so it never
+// appears on the side facing away from the light.
+const float HIGHLIGHT_FADE_IN  = 0.25;
+// Guards normalisation of a zero-length interpolated vector.
+const float MIN_LENGTH         = 0.0001;
+
+vec3 safe_normalize(vec3 v)
+{
+    return v / max(length(v), MIN_LENGTH);
+}
+
+vec3 ramp_color(float index)
+{
+    return clamp(u_fade_start + clamp(index, 0.0, RAMP_STEPS - 1.0) * u_fade_step,
+                 0.0, 255.0) * (1.0 / 255.0);
+}
+#endif
+
 void main()
 {
     vec4 color = v_color;
+
+#ifdef ENHANCED_CHARACTER
+    vec3  normal   = -safe_normalize(v_world_normal);
+    vec3  to_light = -u_lightdir_world * (1.0 / LIGHT_DIR_SCALE);
+    vec3  to_cam   = safe_normalize(v_to_camera);
+    float cos_nl   = dot(normal, to_light);
+
+    // Base light: the original half-Lambert ramp, without its 64 steps.
+    color.rgb = ramp_color((cos_nl * 0.5 + 0.5) * RAMP_STEPS - RAMP_TRUNCATION);
+
+    // Soft highlight, coloured by the directional part of the light.
+    // Repeated squaring = pow(x, 16) without a pow call.
+    float hl = max(dot(normal, safe_normalize(to_light + to_cam)), 0.0);
+    hl *= hl;
+    hl *= hl;
+    hl *= hl;
+    hl *= hl;
+    hl *= clamp(cos_nl / HIGHLIGHT_FADE_IN, 0.0, 1.0);
+    vec3 directional = clamp(u_fade_step * (RAMP_STEPS / 255.0), 0.0, 1.0);
+
+    // Faint light edge where the surface turns away from the camera.
+    float edge = 1.0 - max(dot(normal, to_cam), 0.0);
+    edge = edge * edge * edge;
+
+    vec3 extra_light = directional * (hl * HIGHLIGHT_STRENGTH)
+        + ramp_color(RAMP_STEPS * 0.5) * (edge * EDGE_STRENGTH);
+#endif
 
     if (u_has_texture != 0) {
         vec4 tex = texture(u_texture, v_texcoord);
@@ -156,6 +229,12 @@ void main()
     if (u_specular_enabled != 0) {
         color.rgb += v_specular.rgb;
     }
+
+#ifdef ENHANCED_CHARACTER
+    // After the texture (so it also shows on dark hair and clothes) and before
+    // the fog (so distant characters still fade out).
+    color.rgb = min(color.rgb + extra_light, 1.0);
+#endif
 
     // Fog: two independent sources, matching D3D6 behavior.
     // 1) Vertex fog: POLY_fadeout_point() writes fog factor into specular.a (terrain only).

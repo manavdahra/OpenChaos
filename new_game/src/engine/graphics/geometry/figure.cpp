@@ -3,6 +3,8 @@
 
 #include "engine/graphics/geometry/figure.h"
 #include "engine/graphics/geometry/figure_globals.h"
+#include "engine/graphics/geometry/figure_joining.h"
+#include "engine/graphics/geometry/figure_rounding.h"
 
 // D3D, game types, and all subsystems needed throughout the original file.
 #include "engine/graphics/pipeline/aeng.h"
@@ -22,6 +24,8 @@
 #include "engine/core/quaternion.h"
 #include "things/characters/person.h"
 #include "engine/graphics/graphics_engine/game_graphics_engine.h"
+#include <algorithm> // std::min, std::max_element (figure_blend_joints)
+#include <array>
 #include <vector> // figure_build_consolidated_skin_world scratch buffers
 #include <cstring> // memcpy
 #include <cfloat> // FLT_MAX (reflection screen-bbox accumulator)
@@ -1146,6 +1150,238 @@ static void figure_build_screen_xform_bake(GEMatrix* out)
     ge_set_transform(GETransform::World, &g_matWorld);
 }
 
+// Enhanced characters: make the light continuous where body pieces meet.
+//
+// Normals are computed per piece (calc_prim_normals), so at a joint the two
+// pieces have unrelated normals and the light breaks there. Blend each normal
+// with those of nearby vertices of the connected pieces. The vertices of two
+// pieces do not coincide, so the closer the neighbour, the stronger the blend.
+//
+// Person rigs only: they are the ones with a known parent/child hierarchy.
+// Runs once per mesh build.
+static void figure_match_seam_normals(std::vector<GESkinVertex>& verts)
+{
+    // Measured on the 15-part models of DARCI1.all and rthug.all: the vertices
+    // of two connected pieces are mostly 1-7 units apart at the joint (a person
+    // is about 150 units tall).
+    constexpr float SEAM_RADIUS = 8.0f;
+    // Normals further apart than 90 degrees belong to different sides of the
+    // body (front and back of a thin wrist) or to a real edge: leave them alone.
+    constexpr float MIN_COS = 0.0f;
+
+    const size_t n = verts.size();
+    struct Normal {
+        float x, y, z;
+    };
+    // Source normals are kept apart from the results, so the order of the
+    // vertices does not matter.
+    std::vector<Normal> src(n);
+    for (size_t i = 0; i < n; ++i) {
+        const GESkinVertex& v = verts[i];
+        const float len = sqrtf(v.nx * v.nx + v.ny * v.ny + v.nz * v.nz);
+        const float inv = len > 0.0f ? 1.0f / len : 0.0f;
+        src[i] = { v.nx * inv, v.ny * inv, v.nz * inv };
+    }
+
+    for (size_t i = 0; i < n; ++i) {
+        const int bone_i = verts[i].bones[0];
+        Normal sum = { 0.0f, 0.0f, 0.0f };
+        float weight_sum = 0.0f;
+        float weight_max = 0.0f;
+        for (size_t j = 0; j < n; ++j) {
+            const int bone_j = verts[j].bones[0];
+            if (body_part_parent[bone_i] != bone_j && body_part_parent[bone_j] != bone_i)
+                continue;
+            const float dx = verts[j].x - verts[i].x;
+            const float dy = verts[j].y - verts[i].y;
+            const float dz = verts[j].z - verts[i].z;
+            const float dist = sqrtf(dx * dx + dy * dy + dz * dz);
+            if (dist >= SEAM_RADIUS)
+                continue;
+            const float cos_ij = src[i].x * src[j].x + src[i].y * src[j].y + src[i].z * src[j].z;
+            if (cos_ij <= MIN_COS)
+                continue;
+            const float weight = 1.0f - dist / SEAM_RADIUS;
+            sum.x += src[j].x * weight;
+            sum.y += src[j].y * weight;
+            sum.z += src[j].z * weight;
+            weight_sum += weight;
+            if (weight > weight_max)
+                weight_max = weight;
+        }
+        if (weight_sum <= 0.0f)
+            continue;
+        // Weighted average of the neighbours, added with the weight of the
+        // closest one: coinciding vertices end up with the same normal. The
+        // shader normalises the result.
+        const float scale = weight_max / weight_sum;
+        verts[i].nx = src[i].x + sum.x * scale;
+        verts[i].ny = src[i].y + sum.y * scale;
+        verts[i].nz = src[i].z + sum.z * scale;
+    }
+}
+
+// Squared distance from point p to triangle abc (each float[3]): Voronoi-region
+// test, see Ericson, "Real-Time Collision Detection", 5.1.5. Gives NaN for a
+// triangle with two equal corners; std::min in the caller then keeps the old value.
+static float figure_point_triangle_dist_sq(const float* p, const float* a, const float* b, const float* c)
+{
+    auto sub = [](const float* u, const float* v, float* out) {
+        for (int i = 0; i < 3; ++i)
+            out[i] = u[i] - v[i];
+    };
+    auto dot = [](const float* u, const float* v) { return u[0] * v[0] + u[1] * v[1] + u[2] * v[2]; };
+
+    float ab[3], ac[3], ap[3], bp[3], cp[3];
+    sub(b, a, ab);
+    sub(c, a, ac);
+    sub(p, a, ap);
+    sub(p, b, bp);
+    sub(p, c, cp);
+    const float d1 = dot(ab, ap), d2 = dot(ac, ap);
+    const float d3 = dot(ab, bp), d4 = dot(ac, bp);
+    const float d5 = dot(ab, cp), d6 = dot(ac, cp);
+    const float va = d3 * d6 - d5 * d4;
+    const float vb = d5 * d2 - d1 * d6;
+    const float vc = d1 * d4 - d3 * d2;
+
+    // Closest point = a + s * ab + t * ac.
+    float s, t;
+    if (d1 <= 0.0f && d2 <= 0.0f) { // corner a
+        s = 0.0f;
+        t = 0.0f;
+    } else if (d3 >= 0.0f && d4 <= d3) { // corner b
+        s = 1.0f;
+        t = 0.0f;
+    } else if (d6 >= 0.0f && d5 <= d6) { // corner c
+        s = 0.0f;
+        t = 1.0f;
+    } else if (vc <= 0.0f && d1 >= 0.0f && d3 <= 0.0f) { // edge ab
+        s = d1 / (d1 - d3);
+        t = 0.0f;
+    } else if (vb <= 0.0f && d2 >= 0.0f && d6 <= 0.0f) { // edge ac
+        s = 0.0f;
+        t = d2 / (d2 - d6);
+    } else if (va <= 0.0f && d4 >= d3 && d5 >= d6) { // edge bc
+        t = (d4 - d3) / ((d4 - d3) + (d5 - d6));
+        s = 1.0f - t;
+    } else { // inside
+        const float inv = 1.0f / (va + vb + vc);
+        s = vb * inv;
+        t = vc * inv;
+    }
+    const float d[3] = {
+        ap[0] - s * ab[0] - t * ac[0],
+        ap[1] - s * ab[1] - t * ac[1],
+        ap[2] - s * ab[2] - t * ac[2],
+    };
+    return dot(d, d);
+}
+
+// Enhanced characters: soft weights at every joint, so body pieces bend into
+// each other instead of coming apart.
+//
+// A vertex takes a share of the connected piece's bone, the larger the closer
+// it is to the SURFACE of that piece. Vertices that touch get the same mix from
+// both sides and move together. Depending on the surface and not on the joint
+// position alone makes one rule fit every body type.
+//
+// Person rigs only. Runs once per mesh build. Measurements behind the constants:
+// tracker task 44 (17 people models over their own keyframes).
+static void figure_blend_joints(std::vector<GESkinVertex>& verts, const std::vector<uint16_t>& inds,
+    const GEMatrix* bind_world)
+{
+    // A person is about 150 units tall.
+    // Distance from the connected piece at which its influence ends.
+    constexpr float BLEND_WIDTH = 14.0f;
+    // The influence is also limited to a ball around the joint, otherwise the
+    // legs drag long coats and skirts along. Full inside half the radius.
+    constexpr float JOINT_RADIUS = 26.0f;
+    // Share of the connected bone where the pieces touch: half and half.
+    constexpr float SHARE_MAX = 0.5f;
+    // Wrists twist a lot and a half-and-half mix pinches them.
+    constexpr float SHARE_MAX_WRIST = SHARE_MAX * 0.5f;
+    constexpr int LEFT_HAND = 7, RIGHT_HAND = 10; // see body_part_parent[]
+    constexpr int MAX_INFLUENCES = 4; // GESkinVertex::bones[]
+
+    // Share taken from other bones, per vertex, not limited to four yet.
+    std::vector<std::array<float, POSE_PERSON_BONE_COUNT>> shares(verts.size());
+
+    for (int child = 0; child < POSE_PERSON_BONE_COUNT; ++child) {
+        const int parent = body_part_parent[child];
+        if (parent < 0)
+            continue;
+        const float share_max = (child == LEFT_HAND || child == RIGHT_HAND) ? SHARE_MAX_WRIST : SHARE_MAX;
+        const GEMatrix& joint = bind_world[child];
+
+        // Triangles of the two pieces that a vertex inside the ball can reach.
+        constexpr float REACH = JOINT_RADIUS + BLEND_WIDTH;
+        const float joint_pos[3] = { joint._14, joint._24, joint._34 };
+        struct Corners {
+            float a[3], b[3], c[3];
+        };
+        std::vector<Corners> child_tris, parent_tris;
+        for (size_t t = 0; t + 2 < inds.size(); t += 3) {
+            const GESkinVertex& a = verts[inds[t]];
+            const int piece = a.bones[0]; // a triangle belongs to one piece
+            if (piece != child && piece != parent)
+                continue;
+            const GESkinVertex& b = verts[inds[t + 1]];
+            const GESkinVertex& c = verts[inds[t + 2]];
+            const Corners tri = { { a.x, a.y, a.z }, { b.x, b.y, b.z }, { c.x, c.y, c.z } };
+            if (figure_point_triangle_dist_sq(joint_pos, tri.a, tri.b, tri.c) < REACH * REACH)
+                (piece == child ? child_tris : parent_tris).push_back(tri);
+        }
+
+        for (size_t i = 0; i < verts.size(); ++i) {
+            const GESkinVertex& v = verts[i];
+            const int own = v.bones[0];
+            if (own != child && own != parent)
+                continue;
+            const int other = (own == child) ? parent : child;
+
+            const float jx = v.x - joint._14, jy = v.y - joint._24, jz = v.z - joint._34;
+            const float joint_dist = sqrtf(jx * jx + jy * jy + jz * jz);
+            if (joint_dist >= JOINT_RADIUS)
+                continue;
+
+            const float pos[3] = { v.x, v.y, v.z };
+            float dist_sq = BLEND_WIDTH * BLEND_WIDTH;
+            for (const Corners& tri : other == child ? child_tris : parent_tris)
+                dist_sq = std::min(dist_sq, figure_point_triangle_dist_sq(pos, tri.a, tri.b, tri.c));
+            const float by_surface = 1.0f - sqrtf(dist_sq) / BLEND_WIDTH;
+            const float by_joint = std::min(1.0f, 2.0f * (1.0f - joint_dist / JOINT_RADIUS));
+            shares[i][other] = share_max * by_surface * by_joint;
+        }
+    }
+
+    for (size_t i = 0; i < verts.size(); ++i) {
+        GESkinVertex& v = verts[i];
+        std::array<float, POSE_PERSON_BONE_COUNT>& share = shares[i];
+        float taken = 0.0f;
+        int count = 1; // slot 0 stays the own bone
+        float value[MAX_INFLUENCES] = {};
+        for (; count < MAX_INFLUENCES; ++count) {
+            const int bone = (int)(std::max_element(share.begin(), share.end()) - share.begin());
+            if (share[bone] <= 0.0f)
+                break;
+            v.bones[count] = (uint8_t)bone;
+            value[count] = share[bone];
+            taken += share[bone];
+            share[bone] = 0.0f;
+        }
+        // Near several joints at once the shares can add up to more than 1.
+        const float scale = 255.0f / std::max(1.0f, taken);
+        int rest = 255;
+        for (int k = 1; k < count; ++k) {
+            const int w = std::min(rest, (int)(value[k] * scale + 0.5f));
+            v.weights[k] = (uint8_t)w;
+            rest -= w;
+        }
+        v.weights[0] = (uint8_t)rest; // the weights add up to exactly 255
+    }
+}
+
 // Build the world-skin consolidated GPU mesh for one TomsPrimObject.
 // Every vertex (and normal) is pre-multiplied by bind_world[bMatIndex]
 // of the rig's chunk, so the resulting mesh lives in a single shared
@@ -1332,7 +1568,17 @@ static bool figure_build_consolidated_skin_world(TomsPrimObject* pPrimObj,
     //
     // Cost: per pair we scan `verts` up to twice (one side per direction).
     // Build-time only — once per mesh; result baked into the VBO weights.
-    if (bone_count == POSE_PERSON_BONE_COUNT) {
+    //
+    // Enhanced characters use figure_blend_joints instead (all joints), after the
+    // pieces of arms and legs have been joined and the model has been rounded.
+    const bool enhanced_person = bone_count == POSE_PERSON_BONE_COUNT && ge_enhanced_characters_enabled();
+    if (enhanced_person) {
+        figure_join_limbs(verts, bind_world);
+        figure_round_model(verts, inds, ranges, bind_world);
+        figure_blend_joints(verts, inds, bind_world);
+        figure_match_joined_weights(verts);
+        figure_match_seam_normals(verts);
+    } else if (bone_count == POSE_PERSON_BONE_COUNT) {
         struct LeafPair {
             int8_t parent_part;
             int8_t leaf_part;
@@ -1450,24 +1696,29 @@ static bool figure_build_consolidated_skin_world(TomsPrimObject* pPrimObj,
         bone_aabb[b * 6 + 4] = -1e30f; // max.y
         bone_aabb[b * 6 + 5] = -1e30f; // max.z
     }
+    // figure_blend_joints reaches further than the old neck blend: a vertex can lie
+    // outside the box of a bone that moves it. Add it to the boxes of all its bones.
+    const int aabb_influences = enhanced_person ? 4 : 1;
     for (const GESkinVertex& sv : verts) {
-        const int b = (int)sv.bones[0];
-        if (b < 0 || b >= bone_count)
-            continue;
-        float* mn = &bone_aabb[b * 6 + 0];
-        float* mx = &bone_aabb[b * 6 + 3];
-        if (sv.x < mn[0])
-            mn[0] = sv.x;
-        if (sv.y < mn[1])
-            mn[1] = sv.y;
-        if (sv.z < mn[2])
-            mn[2] = sv.z;
-        if (sv.x > mx[0])
-            mx[0] = sv.x;
-        if (sv.y > mx[1])
-            mx[1] = sv.y;
-        if (sv.z > mx[2])
-            mx[2] = sv.z;
+        for (int k = 0; k < aabb_influences; ++k) {
+            const int b = (int)sv.bones[k];
+            if (b >= bone_count || (k > 0 && sv.weights[k] == 0))
+                continue;
+            float* mn = &bone_aabb[b * 6 + 0];
+            float* mx = &bone_aabb[b * 6 + 3];
+            if (sv.x < mn[0])
+                mn[0] = sv.x;
+            if (sv.y < mn[1])
+                mn[1] = sv.y;
+            if (sv.z < mn[2])
+                mn[2] = sv.z;
+            if (sv.x > mx[0])
+                mx[0] = sv.x;
+            if (sv.y > mx[1])
+                mx[1] = sv.y;
+            if (sv.z > mx[2])
+                mx[2] = sv.z;
+        }
     }
     // Bones with no vertices stay at min=+inf / max=-inf; the shadow box
     // code must skip those (min > max → unreferenced bone). For
@@ -2844,6 +3095,7 @@ void FIGURE_draw_hierarchical_prim_recurse(Thing* p_person)
     float skin_palette_world[POSE_MAX_BONES * 12];
     GEMatrix screen_xform_world = {};
     float lightdir_world[3] = { 0.0f, 0.0f, 0.0f };
+    const float camera_pos_world[3] = { POLY_cam_x, POLY_cam_y, POLY_cam_z };
 
     ASSERT(p_person->Genus.Person);
     ASSERT(p_person->Draw.Tweened);
@@ -2938,6 +3190,7 @@ void FIGURE_draw_hierarchical_prim_recurse(Thing* p_person)
                 POSE_PERSON_BONE_COUNT,
                 &screen_xform_world,
                 lightdir_world,
+                camera_pos_world,
                 g_mm_fog_view_z,
                 /*unlit=*/true,
                 fadeStart, fadeStep);
@@ -3263,6 +3516,7 @@ void ANIM_obj_draw(Thing* p_thing, DrawTween* dt)
     float skin_palette[POSE_MAX_BONES * 12];
     GEMatrix screen_xform = {};
     float lightdir[3] = { 0.0f, 0.0f, 0.0f };
+    const float camera_pos_world[3] = { POLY_cam_x, POLY_cam_y, POLY_cam_z };
     figure_build_skin_world_palette(current, bind_inv, bone_count, skin_palette);
     figure_build_screen_xform_bake(&screen_xform);
     {
@@ -3306,6 +3560,7 @@ void ANIM_obj_draw(Thing* p_thing, DrawTween* dt)
                 (uint32_t)bone_count,
                 &screen_xform,
                 lightdir,
+                camera_pos_world,
                 g_mm_fog_view_z,
                 /*unlit=*/true,
                 fadeStart, fadeStep);

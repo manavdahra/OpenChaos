@@ -1,3 +1,9 @@
+141 render 🟢 Enhanced characters: speed on weak hardware, on or off by default (left from #136)
+142 render 🟢 Sharper textures for characters other than Darci (left from #136)
+
+
+
+
 134 camera 🟢 Mission starts with the camera behind the character (awaiting verification)
 
 
@@ -169,7 +175,6 @@
 41 render 🟢 Composition AA: canonical FXAA 3.11 or SMAA 1x
 42 render 🟢 Clean up the +0.5 / -0.5 pixel compensations (TL-vertex paths)
 43 render 🟢 Missing "fire pillar" above a burning character (retail improvement)
-44 render 🟢 Soft skinning: seams at limb rotations
 45 render 🟢🔴 Fog color per level + black sky at high pitch on bright missions
 46 render 🟢 Visual improvements without new assets (umbrella) (deferred)
 47 render 🔴 Lounge chair shadow drawn over the chair (Estate of Emergency) (deferred)

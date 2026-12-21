@@ -25,7 +25,7 @@ The game stays faithful to the original while improving and adjusting a lot of t
 
 ### Technical changes
 
-The engine was heavily modernized under the hood — new OpenGL renderer, 64-bit, cross-platform support, unlocked frame rate, new audio and video backends, and much more. Full list: [TECHNICAL_CHANGES.md](TECHNICAL_CHANGES.md).
+The engine was heavily modernized under the hood — new OpenGL renderer, 64-bit, cross-platform support, unlocked frame rate, new audio and video backends, optional better-looking characters, and much more. Full list: [TECHNICAL_CHANGES.md](TECHNICAL_CHANGES.md).
 
 ## Config file
 
