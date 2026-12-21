@@ -45,7 +45,6 @@
 | [41](41-composition-aa-canonical-fxaa-3-11-or.md) | render | 🔵 | feature | **Composition AA: canonical FXAA 3.11 or SMAA 1x** |
 | [42](42-clean-up-half-pixel-compensations.md) | render | 🔵 | feature | **Clean up the +0.5 / -0.5 pixel compensations (TL-vertex paths)** |
 | [43](43-missing-fire-pillar-above-a-burning-character.md) | render | 🔵 | feature | **Missing "fire pillar" above a burning character (retail improvement)** |
-| [44](44-soft-skinning-seams-at-limb-rotations.md) | render | 🔵 | feature | **Soft skinning: seams at limb rotations** |
 | [45](45-fog-color-per-level-black-sky-at.md) | render | 🔵 | feature, bug | **Fog color per level + black sky at high pitch on bright missions** |
 | 46 | render | ❄️ | feature, epic | **Visual improvements without new assets (umbrella)** — Post-1.0 roadmap idea: dynamic lighting and shadows, post-processing (bloom, color grading, SSAO), better texture filtering, particles/effects, fog/atmosphere. An idea stash, not a commitment. Source: [stage13.md](../../../archive/new_game_planning/stage13.md). |
 | 47 | render | ❄️ | bug, retail-bug | **Lounge chair shadow drawn over the chair (Estate of Emergency)** — At the empty pool with the medkit — the shadow of the lounge chair is sometimes drawn over the lounge chair itself. **Present in the retail PC version too** — an original bug, not introduced by us. Low priority. Old-list status: *Known (retail bug)*. |
