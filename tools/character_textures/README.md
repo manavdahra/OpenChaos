@@ -2,7 +2,7 @@
 
 Scripts that make the optional textures for `video.enhanced_characters` from your own copy of the game (tasks
 [#138](../../tracker/closed/tasks/138-sharper-character-textures.md) and
-[#142](../../tracker/active/tasks/142-sharper-textures-for-other-characters.md)). Done here: the police officer and the seven other people of the thug file (`characters.py` lists their pictures).
+[#142](../../tracker/active/tasks/142-sharper-textures-for-other-characters.md)). Done here: the police officer, the seven other people of the thug file and the common civilians (`characters.py` lists their pictures).
 
 **Never commit the pictures or textures**, only the scripts: they are derived from the original game art.
 
@@ -20,6 +20,9 @@ python3 characters.py build police GAME WORK
 ```
 
 Copy `WORK/people/` and `WORK/people2/` into `original_game_resources/enhanced/` and run `make copy-resources`.
+
+**Civilians:** only colour scheme 1 of 4. Schemes 2-4 come from `people3/`, which the game loads by name and does not
+replace; the user decided the gain is too small for a game change (task #142).
 
 **A new character:** find its pictures (the rule is in the [log of #138](../../tracker/closed/tasklog/138-sharper-character-textures.md)),
 add them to `CHARACTERS`, then look at the result on the model before using it: some pictures need the softer model.

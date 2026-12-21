@@ -29,3 +29,17 @@ Task: [../tasks/142-sharper-textures-for-other-characters.md](../tasks/142-sharp
   Left out: two flat-colour pictures and `people/tex076` (transparent parts; a 24-bit file would lose them).
 - `x4plus` drew cracks across the biker's chest and an invented knit on the worker's shirt: those four chest pictures use
   `animevideov3`. Checked on the models outside the game only.
+
+## 2026-12-21 — civilians
+
+- `newciv.all` (man) and `newcivf.all` (woman): one body each. Each civilian gets one of four colour schemes
+  (`pcom_colour`, `figure.cpp`): scheme 1 uses `people2/tex108`-`118`; schemes 2-4 use the 30 pictures of `people3/`
+  (`crotch1.tga` ...), through `alt_texture[]`. Thug jackets also change picture by skill (`jacket_lookup`): all those
+  pictures were already in the thug set.
+- `people3/` is loaded by name in `TEXTURE_load_needed`, not through `TEXTURE_load_page`, so the enhanced folder is not
+  looked at there yet.
+- 46 pictures, none transparent, the same in every mission. Gains are smaller than on the thugs: plain clothes. Clearer:
+  the man's tie, shirt, pocket and face; the woman's jacket seam, buttons, buckle and face.
+- The user: "if the gain is not high, then there is no point doing this change". No game change; the 30 `people3`
+  pictures were removed from the game folders and the script (still in the civilian backup zip). Scheme 1 stays.
+- The user checked the thugs in the game: "they look much clearer now".
