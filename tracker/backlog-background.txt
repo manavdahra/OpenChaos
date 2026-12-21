@@ -1,3 +1,10 @@
+137 render 🟢 Better character lighting (plan #136)
+138 render 🟢 Sharper character textures (plan #136)
+139 render 🟢 Automatic rounding of character models (plan #136, after #44)
+
+
+
+
 134 camera 🟢 Mission starts with the camera behind the character (awaiting verification)
 
 

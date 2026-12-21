@@ -132,3 +132,7 @@
 | [131](131-pr-16-in-mission-quick-saves.md) | gameplay | 🔵 | feature, gh-issue | **PR #16: in-mission quick saves** — review and decide; issue #14 waits for this |
 | [134](134-mission-start-camera-behind-character.md) | camera | 🟡 | feature | **Mission starts with the camera behind the character** — the original front start only worked with the automatic swing; awaiting verification |
 | [135](135-screen-centre-crosshair.md) | ui | 🟡 | feature | **Screen-centre crosshair while a gun is out** — visual only, targeting unchanged; awaiting verification |
+| [136](136-plan-better-looking-characters.md) | render | — | plan | **Plan: better-looking characters** — lighting, textures, joints, rounding, using the existing models |
+| [137](137-character-lighting-per-pixel.md) | render | 🟡 | feature | **Better character lighting** — per-pixel light, soft highlights, light edge; adds the "enhanced characters" setting |
+| [138](138-sharper-character-textures.md) | render | 🔵 | feature | **Sharper character textures** — optional replacement textures, Darci first |
+| [139](139-automatic-rounding-of-character-models.md) | render | 🔵 | feature | **Automatic rounding of character models** — Darci first; needs #44 |
