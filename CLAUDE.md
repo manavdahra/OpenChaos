@@ -77,7 +77,7 @@ a margin".
 
 ## Communication style
 
-- **Language:** talk to the user in **Russian**. Everything written into the repo (docs, tracker, skills, code
+- **Language:** talk to the user in **English**. Everything written into the repo (docs, tracker, skills, code
   comments, README) is in **English**.
 - **No questionnaire UI.** Don't use `AskUserQuestion`, and don't put questions or answer buttons in the end-of-turn
   next-step box. Ask in plain text in the message.
