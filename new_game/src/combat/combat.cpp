@@ -1280,6 +1280,15 @@ SLONG apply_hit_to_person(Thing* p_thing, SLONG angle, SLONG type, SLONG damage,
         return (damage);
 }
 
+// A cop may legitimately hit another cop only when that cop is corrupt/wanted
+// (FLAG2_PERSON_GUILTY / FLAG_PERSON_FELON) — e.g. two corrupt cops fighting
+// Darci can turn on each other. An innocent cop victim is still a bug.
+static SLONG cop_victim_is_legitimate(Thing* p_victim)
+{
+    return (p_victim->Genus.Person->Flags & FLAG_PERSON_FELON) ||
+           (p_victim->Genus.Person->Flags2 & FLAG2_PERSON_GUILTY);
+}
+
 // uc_orig: people_allowed_to_hit_each_other (fallen/Source/Combat.cpp)
 SLONG people_allowed_to_hit_each_other(Thing* p_victim, Thing* p_agressor)
 {
@@ -1289,7 +1298,7 @@ SLONG people_allowed_to_hit_each_other(Thing* p_victim, Thing* p_agressor)
         if (p_agressor->Genus.Person->Target && p_agressor->Genus.Person->Target == THING_NUMBER(p_victim)) {
 
             if (p_agressor->Genus.Person->PersonType == PERSON_COP)
-                ASSERT(p_victim->Genus.Person->PersonType != PERSON_COP);
+                ASSERT(p_victim->Genus.Person->PersonType != PERSON_COP || cop_victim_is_legitimate(p_victim));
             if (p_agressor->Genus.Person->PersonType == PERSON_ROPER) {
                 if (p_victim->Genus.Person->PersonType == PERSON_TRAMP) {
                     extern UBYTE estate;
@@ -1365,11 +1374,9 @@ SLONG people_allowed_to_hit_each_other(Thing* p_victim, Thing* p_agressor)
 
     case PERSON_COP:
         if (p_victim->Genus.Person->Flags & FLAG_PERSON_FELON) {
-            ASSERT(p_victim->Genus.Person->PersonType != PERSON_COP);
             return (1);
         }
         if (p_victim->Genus.Person->Flags2 & FLAG2_PERSON_GUILTY) {
-            ASSERT(p_victim->Genus.Person->PersonType != PERSON_COP);
             return (1);
         }
         will_hit ^= ((1 << PERSON_COP) | (1 << PERSON_DARCI) | (1 << PERSON_ROPER));
@@ -1400,7 +1407,7 @@ SLONG people_allowed_to_hit_each_other(Thing* p_victim, Thing* p_agressor)
         }
 
         if (p_agressor->Genus.Person->PersonType == PERSON_COP)
-            ASSERT(p_victim->Genus.Person->PersonType != PERSON_COP);
+            ASSERT(p_victim->Genus.Person->PersonType != PERSON_COP || cop_victim_is_legitimate(p_victim));
         return (1);
     } else {
         return (0);
