@@ -34,6 +34,8 @@ extern SLONG ScreenHeight;
 #include "assets/sound_id.h"
 
 #include "missions/eway.h"
+#include "missions/eway_globals.h" // EWAY_cam_active
+#include "things/characters/person.h" // person_has_gun_out
 
 // FC_cam[] for compass bearing calculation in PANEL_last
 #include "camera/fc.h"
@@ -388,6 +390,56 @@ void PANEL_draw_gun_sight(SLONG mx, SLONG my, SLONG mz, SLONG accuracy, SLONG sc
     }
 #undef RADIUS_OUT
 #undef RADIUS_IN
+}
+
+// Crosshair geometry, in virtual 640x480 pixels. Sizes picked by eye to stay
+// readable on a handheld without covering a distant target.
+#define CROSSHAIR_GAP 4 // empty space from the centre to each tick
+#define CROSSHAIR_LENGTH 6 // tick length
+#define CROSSHAIR_HALF_WIDTH 1 // half of tick thickness, so ticks stay centred
+#define CROSSHAIR_OUTLINE 1 // dark border, keeps it visible on bright scenes
+// 0xAARRGGBB
+#define CROSSHAIR_COLOUR 0xB0FFFFFF // white, ~70% opaque
+#define CROSSHAIR_OUTLINE_COLOUR 0x60000000 // black, ~38% opaque
+// Lower layer = in front.
+#define CROSSHAIR_LAYER 1
+#define CROSSHAIR_OUTLINE_LAYER (CROSSHAIR_LAYER + 1)
+
+// Draws the four crosshair ticks, each grown by `grow` pixels on every side.
+static void PANEL_draw_crosshair_ticks(SLONG grow, ULONG colour, SLONG layer)
+{
+    const SLONG cx = DisplayWidth / 2;
+    const SLONG cy = DisplayHeight / 2;
+    const SLONG near_edge = CROSSHAIR_GAP - grow;
+    const SLONG half_width = CROSSHAIR_HALF_WIDTH + grow;
+    const SLONG width = half_width * 2;
+    const SLONG length = CROSSHAIR_LENGTH + grow * 2;
+
+    AENG_draw_rect(cx - near_edge - length, cy - half_width, length, width, colour, layer, POLY_PAGE_COLOUR_ALPHA);
+    AENG_draw_rect(cx + near_edge, cy - half_width, length, width, colour, layer, POLY_PAGE_COLOUR_ALPHA);
+    AENG_draw_rect(cx - half_width, cy - near_edge - length, width, length, colour, layer, POLY_PAGE_COLOUR_ALPHA);
+    AENG_draw_rect(cx - half_width, cy + near_edge, width, length, colour, layer, POLY_PAGE_COLOUR_ALPHA);
+}
+
+// Must be called inside a PANEL_start / PANEL_finish pair.
+void PANEL_draw_crosshair(Thing* darci)
+{
+    if (GAME_FLAGS & GF_PAUSED)
+        return;
+    // Scripted camera or cutscene: the screen centre isn't the player's view.
+    if (EWAY_cam_active || EWAY_stop_player_moving())
+        return;
+    if (darci->State == STATE_DYING || darci->State == STATE_DEAD)
+        return;
+    if (darci->Genus.Person->Flags & (FLAG_PERSON_DRIVING | FLAG_PERSON_BIKING))
+        return;
+    if (!person_has_gun_out(darci))
+        return;
+
+    PolyPage::UIModeScope _crosshair_scope(ui_coords::UIAnchor::CENTER_CENTER);
+
+    PANEL_draw_crosshair_ticks(CROSSHAIR_OUTLINE, CROSSHAIR_OUTLINE_COLOUR, CROSSHAIR_OUTLINE_LAYER);
+    PANEL_draw_crosshair_ticks(0, CROSSHAIR_COLOUR, CROSSHAIR_LAYER);
 }
 
 // uc_orig: PANEL_new_face (fallen/DDEngine/Source/panel.cpp)

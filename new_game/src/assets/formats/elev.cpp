@@ -1936,7 +1936,7 @@ SLONG ELEV_game_init(
         for (i = 0; i < NO_PLAYERS; i++) {
             if (NET_PERSON(i)) {
                 FC_look_at(i, THING_NUMBER(NET_PERSON(i)));
-                FC_setup_initial_camera(i);
+                FC_setup_camera_behind(i);
             }
         }
     }

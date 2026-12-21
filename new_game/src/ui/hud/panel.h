@@ -19,6 +19,10 @@ void PANEL_finish(void);
 // uc_orig: PANEL_draw_gun_sight (fallen/DDEngine/Source/panel.cpp)
 void PANEL_draw_gun_sight(SLONG mx, SLONG my, SLONG mz, SLONG accuracy, SLONG scale);
 
+// Draws the fixed screen-centre crosshair while the player has a gun out.
+// Visual only: targeting still goes by the character's facing.
+void PANEL_draw_crosshair(struct Thing* darci);
+
 // uc_orig: PANEL_draw_timer (fallen/DDEngine/Source/panel.cpp)
 void PANEL_draw_timer(SLONG time_in_hundredths, SLONG x, SLONG y);
 

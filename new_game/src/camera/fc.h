@@ -115,6 +115,9 @@ void FC_force_camera_behind(SLONG cam);
 // uc_orig: FC_setup_initial_camera (fallen/Headers/fc.h)
 void FC_setup_initial_camera(SLONG cam);
 
+// Snaps the camera to its normal position behind the focus character.
+void FC_setup_camera_behind(SLONG cam);
+
 // uc_orig: FC_explosion (fallen/Headers/fc.h)
 void FC_explosion(SLONG x, SLONG y, SLONG z, SLONG force);
 
