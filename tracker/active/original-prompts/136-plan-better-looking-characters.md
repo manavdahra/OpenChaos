@@ -12,3 +12,6 @@ Task: [../tasks/136-plan-better-looking-characters.md](../tasks/136-plan-better-
 
 ## Refinement (2026-12-21, after the plan was written; the assistant asked whether to make it current and start step 1)
 > yes, make it the current plan and start the baseline
+
+## Refinement (2026-12-21, step 3, after seeing Darci's upscaled textures in the game; the assistant proposed softening the face and the light edge)
+> yes, soften her face and reduce the light edge. overall try making her look feminine but strong.

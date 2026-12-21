@@ -126,6 +126,11 @@ void TEXTURE_choose_set(SLONG number)
     TEXTURE_set = number;
 }
 
+// Optional replacement character textures (config video.enhanced_characters).
+// Same file names as the originals (texNNN.tga), relative to the game folder.
+static constexpr const char* TEXTURE_ENHANCED_PEOPLE_DIR = "enhanced/people/";
+static constexpr const char* TEXTURE_ENHANCED_PEOPLE_DIR2 = "enhanced/people2/";
+
 // uc_orig: TEXTURE_load_page (fallen/DDEngine/Source/texture.cpp)
 // Loads one texture page from disk into TEXTURE_texture[page].
 // Searches for highest-res TGA available (128 > 64 > 32 pixels).
@@ -141,6 +146,7 @@ static void TEXTURE_load_page(SLONG page)
     CBYTE name_res64[64];
     CBYTE name_res128[64];
     CBYTE name_sex[64] = "";
+    CBYTE name_enhanced[64] = ""; // set only for character pages
     CBYTE shortname_res32[14];
     CBYTE shortname_res64[14];
     CBYTE shortname_res128[14];
@@ -201,6 +207,7 @@ static void TEXTURE_load_page(SLONG page)
         sprintf(name_res32, "%stex%03d.tga", TEXTURE_people_dir, page - 64 * 9);
         sprintf(name_res64, "%stex%03dhi.tga", TEXTURE_people_dir, page - 64 * 9);
         sprintf(name_res128, "%stex%03dto.tga", TEXTURE_people_dir, page - 64 * 9);
+        sprintf(name_enhanced, "%stex%03d.tga", TEXTURE_ENHANCED_PEOPLE_DIR, page - 64 * 9);
     } else if (page < 64 * 18) {
         sprintf(name_res32, "%stex%03d.tga", TEXTURE_prims_dir, page - 64 * 11);
         sprintf(name_res64, "%stex%03dhi.tga", TEXTURE_prims_dir, page - 64 * 11);
@@ -209,6 +216,7 @@ static void TEXTURE_load_page(SLONG page)
         sprintf(name_res32, "%stex%03d.tga", TEXTURE_people_dir2, page - 64 * 18);
         sprintf(name_res64, "%stex%03dhi.tga", TEXTURE_people_dir2, page - 64 * 18);
         sprintf(name_res128, "%stex%03dto.tga", TEXTURE_people_dir2, page - 64 * 18);
+        sprintf(name_enhanced, "%stex%03d.tga", TEXTURE_ENHANCED_PEOPLE_DIR2, page - 64 * 18);
     } else {
         ASSERT(0);
     }
@@ -223,7 +231,19 @@ static void TEXTURE_load_page(SLONG page)
     bool clump_available = (!IndividualTextures && !TEXTURE_create_clump);
     bool try_loose_first = TEXTURE_override_clump_for_levels || !clump_available;
 
-    if (try_loose_first) {
+    // Enhanced character texture first. Follows the same override policy, because
+    // TGA_load reads the clump when loose files may not override it. Never while
+    // building a clump: the replacement would be packed in place of the original.
+    if (name_enhanced[0] && try_loose_first && !TEXTURE_create_clump && ge_enhanced_characters_enabled()) {
+        FILE* exists_enhanced = MF_Fopen(name_enhanced, "rb");
+        if (exists_enhanced) {
+            MF_Fclose(exists_enhanced);
+            ge_texture_load_tga(page, name_enhanced);
+            loaded = true;
+        }
+    }
+
+    if (!loaded && try_loose_first) {
         exists128 = MF_Fopen(name_res128, "rb");
         if (exists128) {
             MF_Fclose(exists128);

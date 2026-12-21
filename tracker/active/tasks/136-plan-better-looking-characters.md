@@ -16,15 +16,18 @@ Order: lighting first (improves every character, cheapest), textures second (ind
 ## Steps
 1. ✅ Baseline — pick 2-3 fixed scenes (Darci by day, Darci at night, a crowd); save "before" screenshots and frame times
    > every later step is compared against the same scenes
-   > RTA turned out not to be daylight: add a daylight scene during the check of step 2
+   > RTA turned out not to be daylight: add a daylight scene in step 6
    > scenes, settings and results: [tasklog](../tasklog/136-plan-better-looking-characters.md)
-2. ⬜ [#137](137-character-lighting-per-pixel.md) — better lighting; also adds the setting that steps 3-5 use
-3. ⬜ [#138](138-sharper-character-textures.md) — sharper textures, Darci first
-   > decide after the Darci comparison whether to do the other characters
+2. ✅ [#137](../../closed/tasks/137-character-lighting-per-pixel.md) — better lighting; also adds the setting that steps 3-5 use
+3. ✅ [#138](../../closed/tasks/138-sharper-character-textures.md) — sharper textures, Darci first
+   > Darci done; decide about the other characters after step 4
 4. ⬜ [#44](44-soft-skinning-seams-at-limb-rotations.md) — smooth joints
+   > includes the pale strip on the neck left from steps 2 and 3
 5. ⬜ [#139](139-automatic-rounding-of-character-models.md) — automatic rounding, Darci first
    > decide after the Darci comparison whether to do the other characters
 6. ⬜ Final check — crowd scene on weak hardware (Steam Deck or integrated graphics), decide the setting's default, update the public docs
+   > left from #137: FPS with the setting on and off, Gun Hunt (night), crowd, daylight, burning and tinted characters, and that the setting switched off looks as before ([steps](../../closed/tasks/137-character-lighting-per-pixel.md#how-to-verify))
+   > left from #138: Darci's back (lettering, trouser stripe) and shimmering at a distance ([steps](../../closed/tasks/138-sharper-character-textures.md#how-to-verify))
 
 ## Notes
 - Each step is checked by the user in the game before the next one starts.

@@ -89,7 +89,7 @@ const float RAMP_TRUNCATION = 0.5;
 
 // Tuned by eye, both deliberately weak.
 const float HIGHLIGHT_STRENGTH = 0.18; // share of the scene's directional light
-const float EDGE_STRENGTH      = 0.30; // share of the character's mid light level
+const float EDGE_STRENGTH      = 0.20; // share of the character's mid light level
 // The highlight fades in over this range of cos(normal, light), so it never
 // appears on the side facing away from the light.
 const float HIGHLIGHT_FADE_IN  = 0.25;

@@ -1,6 +1,7 @@
 # Tags (closed)
 
 Type (first in the tags):
+- `feature` — new or improved functionality
 - `bug` — works incorrectly
 
 Topics:

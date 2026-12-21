@@ -21,3 +21,8 @@ Task: [../tasks/137-character-lighting-per-pixel.md](../tasks/137-character-ligh
 
 - The user sees the smooth lighting in the game. Still open from "How to verify": FPS on/off, Gun Hunt (night), crowd,
   daylight, and that the setting switched off looks as before.
+
+## 2026-12-21 — closed
+
+- Closed with the user's agreement. The checks still open (listed above, plus burning and tinted characters) moved to
+  step 6 of plan [#136](../../active/tasks/136-plan-better-looking-characters.md).
