@@ -132,4 +132,3 @@
 | [134](134-mission-start-camera-behind-character.md) | camera | 🟡 | feature | **Mission starts with the camera behind the character** — the original front start only worked with the automatic swing; awaiting verification |
 | [135](135-screen-centre-crosshair.md) | ui | 🟡 | feature | **Screen-centre crosshair while a gun is out** — visual only, targeting unchanged; awaiting verification |
 | [136](136-plan-better-looking-characters.md) | render | — | plan | **Plan: better-looking characters** — lighting, textures, joints, rounding, using the existing models |
-| [140](140-character-elbow-and-knee-gaps.md) | render | 🟡 | bug | **Gaps at the elbows and pinched knees on some characters** — pieces of the original models do not meet; found while checking #139 |

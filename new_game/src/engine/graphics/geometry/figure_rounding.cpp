@@ -1,5 +1,8 @@
 #include "engine/graphics/geometry/figure_rounding.h"
 
+#include "engine/graphics/geometry/figure_joining.h"
+#include "engine/graphics/geometry/figure_vec.h"
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -7,7 +10,10 @@
 #include <tuple>
 #include <utility>
 
-// Measurements and pictures behind the constants: tracker task 139 (12 people models).
+using namespace figure_vec;
+
+// Measurements and pictures behind the constants: tracker tasks 139 and
+// 140 (12 people models).
 
 namespace {
 
@@ -29,6 +35,9 @@ constexpr float HAND_AMOUNT = 0.35f;
 // A limb normal whose part across the bone is shorter than this (unit normal)
 // belongs to the end cap: it says nothing about the roundness of the limb.
 constexpr float MIN_ACROSS = 0.3f;
+// An arm edge runs along the bone if the cosine of the angle between them is above
+// this (45 degrees). The edges around the arm are close to 90 degrees.
+constexpr float ALONG_ARM_COS = 0.7f;
 
 // Sum of the unit face normals around a point below which the faces cancel out
 // (two surfaces back to back): what is left is float noise, not a direction.
@@ -39,24 +48,6 @@ constexpr float MIN_NORMAL_SUM = 0.001f;
 constexpr float MIN_FACE_AREA_X2 = 0.01f;
 
 constexpr float DEG_TO_RAD = 3.14159265f / 180.0f;
-
-struct Vec {
-    float x, y, z;
-};
-Vec operator+(const Vec& a, const Vec& b) { return { a.x + b.x, a.y + b.y, a.z + b.z }; }
-Vec operator-(const Vec& a, const Vec& b) { return { a.x - b.x, a.y - b.y, a.z - b.z }; }
-Vec operator*(const Vec& a, float k) { return { a.x * k, a.y * k, a.z * k }; }
-float dot(const Vec& a, const Vec& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
-Vec cross(const Vec& a, const Vec& b)
-{
-    return { a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x };
-}
-float length(const Vec& a) { return sqrtf(dot(a, a)); }
-Vec unit(const Vec& a)
-{
-    const float len = length(a);
-    return len > 0.0f ? a * (1.0f / len) : Vec { 0.0f, 0.0f, 0.0f };
-}
 
 // Body part numbers of the person rig: body_part_parent[] in pose_composer.cpp.
 constexpr int PART_HEAD = 11;
@@ -93,6 +84,19 @@ bool part_is_limb(int part)
     }
 }
 
+bool part_is_arm(int part)
+{
+    return part == 5 || part == 6 || part == 8 || part == 9; // upper arms, forearms
+}
+
+// Direction of the bone of a limb, to the next part down the limb.
+Vec limb_axis(const GEMatrix* bind_world, int part)
+{
+    const GEMatrix& from = bind_world[part];
+    const GEMatrix& to = bind_world[part + 1];
+    return unit({ to._14 - from._14, to._24 - from._24, to._34 - from._34 });
+}
+
 struct Point {
     Vec pos;
     Vec normal;
@@ -105,6 +109,7 @@ struct Edge {
     Vec face[2] = {}; // unit normals of the first two triangles
     int far_point = -1; // corner of the second triangle that is not on the edge
     Vec bulge = { 0.0f, 0.0f, 0.0f };
+    bool split = true; // gets a point in the middle
 };
 
 using Triangle = std::array<int, 3>;
@@ -152,6 +157,17 @@ void figure_round_model(std::vector<GESkinVertex>& verts, std::vector<uint16_t>&
         point_of[i] = found.first->second;
     }
 
+    // The point of the neighbouring limb piece at exactly the same place, or -1.
+    std::vector<int> mate(points.size(), -1);
+    for (size_t p = 0; p < points.size(); ++p) {
+        const Vec& pos = points[p].pos;
+        const auto found = point_at.find(std::make_tuple(points[p].part + 1, pos.x, pos.y, pos.z));
+        if (found != point_at.end() && figure_is_limb_pair(points[p].part, points[p].part + 1)) {
+            mate[p] = found->second;
+            mate[found->second] = (int)p;
+        }
+    }
+
     std::vector<Triangle> tris;
     tris.reserve(inds.size() / 3);
     for (size_t t = 0; t + 2 < inds.size(); t += 3)
@@ -170,9 +186,7 @@ void figure_round_model(std::vector<GESkinVertex>& verts, std::vector<uint16_t>&
     for (Point& p : points) {
         if (!part_is_limb(p.part))
             continue;
-        const GEMatrix& from = bind_world[p.part];
-        const GEMatrix& to = bind_world[p.part + 1]; // the next part down the limb
-        const Vec axis = unit({ to._14 - from._14, to._24 - from._24, to._34 - from._34 });
+        const Vec axis = limb_axis(bind_world, p.part);
         const Vec across = p.normal - axis * dot(p.normal, axis);
         p.normal = length(across) > MIN_ACROSS ? unit(across) : Vec { 0.0f, 0.0f, 0.0f };
     }
@@ -237,8 +251,12 @@ void figure_round_model(std::vector<GESkinVertex>& verts, std::vector<uint16_t>&
         const Point& b = points[e.b];
         const float limit = a.part == PART_HEAD ? cos_sharp_head : cos_sharp;
         const bool sharp = e.triangles == 2 && dot(e.face[0], e.face[1]) <= limit;
-        if (!sharp && !fixed[e.a] && !fixed[e.b]) {
-            const Vec d = b.pos - a.pos;
+        const Vec d = b.pos - a.pos;
+        // Arms stay straight along the bone. A point halfway would bend them like a
+        // bow: it bulges out, and it does not follow the elbow the way the ends do.
+        if (part_is_arm(a.part))
+            e.split = fabsf(dot(d, limb_axis(bind_world, a.part))) <= ALONG_ARM_COS * length(d);
+        if (e.split && !sharp && !fixed[e.a] && !fixed[e.b]) {
             e.bulge = (b.normal * dot(d, b.normal) - a.normal * dot(d, a.normal)) * (part_amount(a.part) / 8.0f);
             const float len = length(e.bulge);
             const float len_max = BULGE_MAX * length(d);
@@ -256,14 +274,36 @@ void figure_round_model(std::vector<GESkinVertex>& verts, std::vector<uint16_t>&
         if (pull_count[p] > 0)
             points[p].pos = points[p].pos - pull[p] * (SIZE_KEEP / (float)pull_count[p]);
     }
-    // The middle of edge i becomes point corner_count + i.
+    // The middle of edge i becomes point corner_count + i (unused if it is not split).
     for (const Edge& e : edges)
         points.push_back({ (points[e.a].pos + points[e.b].pos) * 0.5f + e.bulge, {}, points[e.a].part });
+
+    // Joined points of two limb pieces (figure_join_limbs) started at the same place
+    // and were rounded with their own piece: bring them together again, and the
+    // middles of the edges between them.
+    const auto unite = [&](int p, int q) {
+        points[p].pos = points[q].pos = (points[p].pos + points[q].pos) * 0.5f;
+    };
+    for (int p = 0; p < corner_count; ++p) {
+        if (mate[p] > p)
+            unite(p, mate[p]);
+    }
+    for (size_t i = 0; i < edges.size(); ++i) {
+        const int a = mate[edges[i].a], b = mate[edges[i].b];
+        if (a < 0 || b < 0)
+            continue;
+        const auto twin = edge_at.find(std::minmax({ a, b }));
+        if (twin != edge_at.end() && twin->second > (int)i)
+            unite(corner_count + (int)i, corner_count + twin->second);
+    }
 
     // Split, material by material. Texture coordinates belong to vertices, not
     // points, so the new vertices are shared only inside one material.
     std::map<std::pair<int, int>, int> middle_at;
-    const auto middle = [&](int i, int j) {
+    const auto middle = [&](int i, int j) { // -1: this side stays whole
+        const int edge = edge_at.at(std::minmax({ point_of[i], point_of[j] }));
+        if (!edges[edge].split)
+            return -1;
         const std::pair<int, int> key = std::minmax({ i, j });
         const auto found = middle_at.emplace(key, (int)verts.size());
         if (found.second) {
@@ -271,8 +311,7 @@ void figure_round_model(std::vector<GESkinVertex>& verts, std::vector<uint16_t>&
             v.u = (verts[i].u + verts[j].u) * 0.5f;
             v.v = (verts[i].v + verts[j].v) * 0.5f;
             verts.push_back(v);
-            const std::pair<int, int> edge_key = std::minmax({ point_of[i], point_of[j] });
-            point_of.push_back(corner_count + edge_at.at(edge_key));
+            point_of.push_back(corner_count + edge);
         }
         return found.first->second;
     };
@@ -292,10 +331,27 @@ void figure_round_model(std::vector<GESkinVertex>& verts, std::vector<uint16_t>&
                 continue;
             }
             const int ab = middle(a, b), bc = middle(b, c), ca = middle(c, a);
-            add(a, ab, ca);
-            add(ab, b, bc);
-            add(ca, bc, c);
-            add(ab, bc, ca);
+            if (ab >= 0 && bc >= 0 && ca >= 0) {
+                add(a, ab, ca);
+                add(ab, b, bc);
+                add(ca, bc, c);
+                add(ab, bc, ca);
+                continue;
+            }
+            // Some sides stay whole: a fan from the last middle point. From a
+            // corner it could contain an empty triangle along a split side.
+            int outline[6];
+            int count = 0, first = 0;
+            const int corner_and_middle[3][2] = { { a, ab }, { b, bc }, { c, ca } };
+            for (const auto& [corner, mid] : corner_and_middle) {
+                outline[count++] = corner;
+                if (mid >= 0) {
+                    first = count;
+                    outline[count++] = mid;
+                }
+            }
+            for (int k = 1; k + 1 < count; ++k)
+                add(outline[first], outline[(first + k) % count], outline[(first + k + 1) % count]);
         }
         ranges[m + 1] = (uint32_t)split.size() - ranges[m];
     }

@@ -3,6 +3,7 @@
 
 #include "engine/graphics/geometry/figure.h"
 #include "engine/graphics/geometry/figure_globals.h"
+#include "engine/graphics/geometry/figure_joining.h"
 #include "engine/graphics/geometry/figure_rounding.h"
 
 // D3D, game types, and all subsystems needed throughout the original file.
@@ -1569,11 +1570,13 @@ static bool figure_build_consolidated_skin_world(TomsPrimObject* pPrimObj,
     // Build-time only — once per mesh; result baked into the VBO weights.
     //
     // Enhanced characters use figure_blend_joints instead (all joints), after the
-    // model has been rounded.
+    // pieces of arms and legs have been joined and the model has been rounded.
     const bool enhanced_person = bone_count == POSE_PERSON_BONE_COUNT && ge_enhanced_characters_enabled();
     if (enhanced_person) {
+        figure_join_limbs(verts, bind_world);
         figure_round_model(verts, inds, ranges, bind_world);
         figure_blend_joints(verts, inds, bind_world);
+        figure_match_joined_weights(verts);
         figure_match_seam_normals(verts);
     } else if (bone_count == POSE_PERSON_BONE_COUNT) {
         struct LeafPair {

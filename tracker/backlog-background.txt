@@ -1,8 +1,3 @@
-140 render 🔴 Gaps at the elbows and pinched knees on some characters (found in #139)
-
-
-
-
 134 camera 🟢 Mission starts with the camera behind the character (awaiting verification)
 
 

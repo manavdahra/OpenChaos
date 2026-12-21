@@ -62,7 +62,7 @@ Display and rendering settings. All config-file-only unless noted.
 | `render_scale` | float (0.25–1.0) | `1.0` | Internal render resolution scale. `1.0` = native; lower values render smaller and upscale (faster on weak GPUs). |
 | `antialiasing` | bool | `true` | Post-process anti-aliasing. |
 | `crt_effect` | bool | `false` | CRT-style scanline post-process filter. |
-| `enhanced_characters` | bool | `false` | Better-looking characters: smooth per-pixel lighting with a soft highlight and a faint light edge, body parts that bend smoothly at the joints, rounder bodies and heads, plus optional sharper textures (see below). `false` = the original look. |
+| `enhanced_characters` | bool | `false` | Better-looking characters: smooth per-pixel lighting with a soft highlight and a faint light edge, body parts that bend smoothly at the joints, arms and legs without gaps at elbows and knees, rounder bodies and heads, plus optional sharper textures (see below). `false` = the original look. |
 
 **Sharper character textures.** With `enhanced_characters` on, the game first looks for replacement character textures in `enhanced/people/` and `enhanced/people2/` in the game folder. The names are the same as the originals (`texNNN.tga`). Files must be uncompressed 24- or 32-bit `.tga`, square, with a power-of-two size of at most 256x256. A missing file means the original texture is used. No replacement textures come with the game. They are also ignored when `tga_overrides_clump_for_levels` is `false`.
 
