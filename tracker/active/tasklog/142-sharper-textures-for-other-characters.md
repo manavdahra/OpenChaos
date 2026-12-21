@@ -13,3 +13,9 @@ Task: [../tasks/142-sharper-textures-for-other-characters.md](../tasks/142-sharp
   and 35% `x4plus`, which alone looks far angrier.
 - "POLICE" on the back is redrawn by script in its original place and colour: both upscalers left blobby letters.
 - Checked on the model outside the game only.
+
+## 2026-12-21 — scripts in the repository, move to another computer
+
+- Added `tools/character_textures/`. Run from scratch with the upscaler: all 10 files identical to the installed ones.
+- To find the pages of another character: the rule is in the [log of #138](../../closed/tasklog/138-sharper-character-textures.md).
+- Not in the repository: textures, pictures, the offline 3D preview.
