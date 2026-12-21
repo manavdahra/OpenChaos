@@ -4,8 +4,8 @@
 - Area: render
 - Tags: feature
 - Created: 2026-12-21
-- Original: [original-prompts/136-plan-better-looking-characters.md](../../active/original-prompts/136-plan-better-looking-characters.md) (shared with the plan)
-- Related: [tasklog](../tasklog/138-sharper-character-textures.md), plan [#136](../../active/tasks/136-plan-better-looking-characters.md)
+- Original: [original-prompts/136-plan-better-looking-characters.md](../original-prompts/136-plan-better-looking-characters.md) (shared with the plan)
+- Related: [tasklog](../tasklog/138-sharper-character-textures.md), plan [#136](136-plan-better-looking-characters.md)
 
 ## Description
 Let the game load larger replacement textures for characters from an optional folder, and make a set for Darci as the first test. Without the folder, or with the setting off, the original textures are used.

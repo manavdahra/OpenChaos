@@ -25,4 +25,4 @@ Task: [../tasks/137-character-lighting-per-pixel.md](../tasks/137-character-ligh
 ## 2026-12-21 — closed
 
 - Closed with the user's agreement. The checks still open (listed above, plus burning and tinted characters) moved to
-  step 6 of plan [#136](../../active/tasks/136-plan-better-looking-characters.md).
+  step 6 of plan [#136](../tasks/136-plan-better-looking-characters.md).

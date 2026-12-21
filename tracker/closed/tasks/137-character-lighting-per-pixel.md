@@ -4,8 +4,8 @@
 - Area: render
 - Tags: feature
 - Created: 2026-12-21
-- Original: [original-prompts/136-plan-better-looking-characters.md](../../active/original-prompts/136-plan-better-looking-characters.md) (shared with the plan)
-- Related: [tasklog](../tasklog/137-character-lighting-per-pixel.md), plan [#136](../../active/tasks/136-plan-better-looking-characters.md), #121 (head/neck seam)
+- Original: [original-prompts/136-plan-better-looking-characters.md](../original-prompts/136-plan-better-looking-characters.md) (shared with the plan)
+- Related: [tasklog](../tasklog/137-character-lighting-per-pixel.md), plan [#136](136-plan-better-looking-characters.md), #121 (head/neck seam)
 
 ## Description
 Character light is computed only at the model corners, in 64 steps, from one combined light direction, with no highlights. Compute it per pixel instead, and add a soft highlight and a faint light edge that separates characters from dark streets.
@@ -37,4 +37,4 @@ The user confirmed the look (part of point 2). The rest moved to the final step 
 5. A mission in daylight: same check as 2.
 6. Set `"enhanced_characters": false`, restart, repeat the same views: everything looks as before.
 
-Compare FPS on/off in the same view, in the same session. Baseline numbers: [plan log](../../active/tasklog/136-plan-better-looking-characters.md).
+Compare FPS on/off in the same view, in the same session. Baseline numbers: [plan log](../tasklog/136-plan-better-looking-characters.md).

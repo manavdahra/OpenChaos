@@ -46,3 +46,8 @@ The pictures are `.png` files in `~/Pictures/OpenChaos-136-baseline/` on the use
 
 If a step costs FPS, the per-stage panel (`OC_DEBUG_PERF`) shows where. Its CSV file log, mentioned in the panel
 guide and in `perf_diag.h`, is not in the current code: numbers can only be read from the screen.
+
+## 2026-12-21 — plan closed
+
+- The user: "close the plan. i checked it looks good". The look is confirmed.
+- Not done: FPS with the setting on and off, weak hardware (-> #141); textures for other characters (-> #142).

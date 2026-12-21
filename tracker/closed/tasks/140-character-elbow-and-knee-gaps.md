@@ -4,7 +4,7 @@
 - Area: render
 - Tags: bug
 - Created: 2026-12-21
-- Related: [log](../tasklog/140-character-elbow-and-knee-gaps.md), plan [#136](../../active/tasks/136-plan-better-looking-characters.md); found while checking [#139](139-automatic-rounding-of-character-models.md); joints [#44](44-soft-skinning-seams-at-limb-rotations.md)
+- Related: [log](../tasklog/140-character-elbow-and-knee-gaps.md), plan [#136](136-plan-better-looking-characters.md); found while checking [#139](139-automatic-rounding-of-character-models.md); joints [#44](44-soft-skinning-seams-at-limb-rotations.md)
 
 ## Description
 On some people (seen on a man in a beige coat, also on the thug models) you can see through a gap between upper arm and forearm, and the knees look pinched like a doll's. The pieces of the original models do not meet there; smooth joints (#44) and rounding (#139) neither cause nor close it.

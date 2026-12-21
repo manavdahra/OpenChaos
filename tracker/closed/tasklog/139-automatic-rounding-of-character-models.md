@@ -59,7 +59,7 @@ Offline, on the original model files, drawn with the real character shaders. Pic
   picked the outward folds and barely rounded the hair.
 - Compiled alone: equal to the study on all 22 models again (same five exceptions, joined duplicate points); same
   result with the triangles and normals flipped. `make build-release`: exit 0, linked.
-- Elbow and knee gaps split off: [#140](../../active/tasks/140-character-elbow-and-knee-gaps.md).
+- Elbow and knee gaps split off: [#140](../tasks/140-character-elbow-and-knee-gaps.md).
 - Found by the flip test: triangles without area (left by joined points) and faces that cancel out gave a random
   direction from float noise, moving a few points by up to 0.7 units on three models. They are ignored now.
 

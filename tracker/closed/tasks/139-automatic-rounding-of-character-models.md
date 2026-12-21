@@ -4,8 +4,8 @@
 - Area: render
 - Tags: feature
 - Created: 2026-12-21
-- Original: [original-prompts/136-plan-better-looking-characters.md](../../active/original-prompts/136-plan-better-looking-characters.md) (shared with the plan)
-- Related: plan [#136](../../active/tasks/136-plan-better-looking-characters.md); needs [#44](44-soft-skinning-seams-at-limb-rotations.md) and the matched normals from [#137](137-character-lighting-per-pixel.md); log [tasklog](../tasklog/139-automatic-rounding-of-character-models.md)
+- Original: [original-prompts/136-plan-better-looking-characters.md](../original-prompts/136-plan-better-looking-characters.md) (shared with the plan)
+- Related: plan [#136](136-plan-better-looking-characters.md); needs [#44](44-soft-skinning-seams-at-limb-rotations.md) and the matched normals from [#137](137-character-lighting-per-pixel.md); log [tasklog](../tasklog/139-automatic-rounding-of-character-models.md)
 
 ## Description
 Split each triangle of a character model into four and move the new points onto a smooth curve, so heads, arms and shoulders look round. Darci first, then decide on the others.

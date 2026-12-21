@@ -41,4 +41,4 @@ Task: [../tasks/138-sharper-character-textures.md](../tasks/138-sharper-characte
 - The user built the game and sent a screenshot: the new face looks calm and determined, clothes are crisp, the light
   edge is softer. The pale strip on the neck is weaker but still there: left for #44 (head/neck joint).
 - Closed with the user's agreement. Her back, distance, FPS and the setting switched off moved to step 6 of plan
-  [#136](../../active/tasks/136-plan-better-looking-characters.md).
+  [#136](../tasks/136-plan-better-looking-characters.md).

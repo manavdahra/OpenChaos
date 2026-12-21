@@ -46,4 +46,4 @@ Separation of touching vertices, median / 95th percentile, in units (a person is
 - Still visible: small ledges at elbows, sleeves and knees, because the pieces are modelled with different widths. Moved to
   #139: edges must meet before rounding. A trace of the pale strip on the neck: look again after #139.
 - Closed with the user's agreement. Long coats, police, FPS on/off in the same view: step 6 of plan
-  [#136](../../active/tasks/136-plan-better-looking-characters.md).
+  [#136](../tasks/136-plan-better-looking-characters.md).
