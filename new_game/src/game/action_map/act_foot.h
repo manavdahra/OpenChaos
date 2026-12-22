@@ -114,8 +114,8 @@ constexpr int ACT_FOOT_KICK_MBTN = MBTN_RIGHT;
 // 255). The tactical-mode state machine itself currently lives inside the
 // gamepad-connected branch of get_hardware_input — pulling it out so keyboard
 // players get full tactical-mode (slow walk + rolls/backflips with WASD as
-// direction source) is deferred (see keyboard_mouse_layout.md "что делаем
-// в конце").
+// direction source) is deferred (see keyboard_mouse_layout.md "what we do
+// at the end").
 
 constexpr int ACT_FOOT_TACTICAL_MODE_GTRIG = GTRIG_L2;
 constexpr int ACT_FOOT_TACTICAL_MODE_KKEY = KKEY_LEFT_CONTROL;

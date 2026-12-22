@@ -177,7 +177,7 @@ public:
     ULONG GetVBSize() { return 1 << m_VBLogSize; }
 
     // Multi-pass overlay composition state for this page
-    // (render_batching_plan.md Phase C — Шаг 3.2). When m_OverlayMode is
+    // (render_batching_plan.md Phase C — Step 3.2). When m_OverlayMode is
     // non-zero, every Render() / DrawBatchedPolys() call binds the
     // overlay texture (texture unit 1) and the fragment shader composes
     // it on top of the diffuse texture in a single pass — replacing the

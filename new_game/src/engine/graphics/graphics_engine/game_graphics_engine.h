@@ -221,7 +221,7 @@ void ge_set_specular_enabled(bool enabled);
 void ge_set_perspective_correction(bool enabled);
 
 // Multi-pass overlay composition state (render_batching_plan.md Phase A —
-// Шаг 3.2 scaffolding). Lets a draw composite a SECOND texture on top
+// Step 3.2 scaffolding). Lets a draw composite a SECOND texture on top
 // of the diffuse texture in a single pass, replacing the legacy
 // "submit on page+1 with overlay texture" mechanism (goto second_page
 // in POLY_add_*_fast).

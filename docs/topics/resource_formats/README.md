@@ -1,51 +1,51 @@
-# Форматы ресурсов — Urban Chaos
+# Resource formats — Urban Chaos
 
-Ресурсы: `original_game/fallen/Debug/` (Steam-версия, рабочая).
-Загрузка: `fallen/Source/io.cpp`, `fallen/Source/Level.cpp`, `fallen/Headers/io.h`
+Resources: `original_game/fallen/Debug/` (Steam version, working).
+Loading: `fallen/Source/io.cpp`, `fallen/Source/Level.cpp`, `fallen/Headers/io.h`
 
-## Структура папки ресурсов
+## Resource folder structure
 
 ```
 Debug/
-├── levels/        — скрипты миссий (.ucm — EWAY Mission Data, НЕ MuckyBasic!)
-├── data/          — карты уровней (.iam), анимации (.all), освещение (Lighting/*.lgt)
-├── data/Lighting/ — файлы освещения (.lgt) — точечные огни + ambient уровня
-├── Meshes/        — 3D модели (.SEX исходники, .IMP/.MOJ скомпилированные)
-├── Textures/      — текстуры (.TGA, 32-bit RGBA)
-├── clumps/        — архивы текстур уровней (.TXC)
-├── server/prims/  — статические примы мира (.prm — фонари, баки, урны, ~265 типов)
-├── data/sfx/      — звуки WAV: Ambience/, Footsteps/, General/, music01-08/
-├── talk2/         — диалоги (WAV)
-├── text/          — строки UI (TXT)
-├── bink/          — Bink-видео (.bik)
-├── stars/         — текстуры неба
-└── config.ini     — конфиг игры
+├── levels/        — mission scripts (.ucm — EWAY Mission Data, NOT MuckyBasic!)
+├── data/          — level maps (.iam), animations (.all), lighting (Lighting/*.lgt)
+├── data/Lighting/ — lighting files (.lgt) — point lights + level ambient
+├── Meshes/        — 3D models (.SEX sources, .IMP/.MOJ compiled)
+├── Textures/      — textures (.TGA, 32-bit RGBA)
+├── clumps/        — level texture archives (.TXC)
+├── server/prims/  — static world prims (.prm — lamps, tanks, bins, ~265 types)
+├── data/sfx/      — WAV sounds: Ambience/, Footsteps/, General/, music01-08/
+├── talk2/         — dialogue (WAV)
+├── text/          — UI strings (TXT)
+├── bink/          — Bink video (.bik)
+├── stars/         — sky textures
+└── config.ini     — game config
 ```
 
-## Детальная документация по форматам
+## Detailed format documentation
 
-| Формат | Файл |
+| Format | File |
 |--------|------|
-| Карты уровней (.iam) | [map_format.md](map_format.md) |
-| 3D модели (.IMP, .MOJ, .SEX, .TXC) + примы (.prm) | [model_format.md](model_format.md) |
-| Анимации (.all, встроены в модели) | [animation_format.md](animation_format.md) |
-| Текстуры (.TGA, .TXC) | [texture_format.md](texture_format.md) |
-| Звук (.WAV, музыкальные режимы) | [audio_format.md](audio_format.md) |
-| Освещение (.lgt) | [lighting_format.md](lighting_format.md) |
-| Скрипты миссий (.ucm — EventPoint формат) | format described in the original code (`original_game/fallen/Source/eway.cpp`); KB removed |
-| Mission Script (.sty — список миссий и районов) | [mission_script_format.md](mission_script_format.md) |
-| Конфиг (config.ini) | see `original_game/` code; KB removed |
+| Level maps (.iam) | [map_format.md](map_format.md) |
+| 3D models (.IMP, .MOJ, .SEX, .TXC) + prims (.prm) | [model_format.md](model_format.md) |
+| Animations (.all, embedded in models) | [animation_format.md](animation_format.md) |
+| Textures (.TGA, .TXC) | [texture_format.md](texture_format.md) |
+| Sound (.WAV, music modes) | [audio_format.md](audio_format.md) |
+| Lighting (.lgt) | [lighting_format.md](lighting_format.md) |
+| Mission scripts (.ucm — EventPoint format) | format described in the original code (`original_game/fallen/Source/eway.cpp`); KB removed |
+| Mission Script (.sty — list of missions and districts) | [mission_script_format.md](mission_script_format.md) |
+| Config (config.ini) | see `original_game/` code; KB removed |
 
-## Приоритет загрузчиков в новой версии
+## Loader priority in the new version
 
-| Приоритет | Формат | Сложность |
+| Priority | Format | Difficulty |
 |-----------|--------|-----------|
-| 1 | Текстуры (.TGA) | Низкая — стандартный формат |
-| 2 | Текстовые строки | Низкая |
-| 3 | Конфиг (config.ini) | Низкая |
-| 4 | Карты уровней (.iam) | Высокая — PAP_Hi + SuperMap |
-| 5 | 3D модели (.IMP, .MOJ, .prm) | Средняя |
-| 6 | Анимации (.all) | Средняя — pointer fixup |
-| 7 | Звук (.WAV) | Низкая |
-| 8 | Освещение (.lgt) | Низкая |
-| 9 | Скрипты миссий (.ucm) | Высокая — EventPoint → EWAY трансляция |
+| 1 | Textures (.TGA) | Low — standard format |
+| 2 | Text strings | Low |
+| 3 | Config (config.ini) | Low |
+| 4 | Level maps (.iam) | High — PAP_Hi + SuperMap |
+| 5 | 3D models (.IMP, .MOJ, .prm) | Medium |
+| 6 | Animations (.all) | Medium — pointer fixup |
+| 7 | Sound (.WAV) | Low |
+| 8 | Lighting (.lgt) | Low |
+| 9 | Mission scripts (.ucm) | High — EventPoint → EWAY translation |

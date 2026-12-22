@@ -135,7 +135,7 @@ struct WeaponFeelProfile {
     //     shot fires. Mirrors the original MuckyFoot AIM_GUN-anim visual
     //     when the state machine used to ping-pong between SUB_STATE_SHOOT_GUN
     //     and SUB_STATE_AIM_GUN: persona alternates shoot-pose ↔ aim-pose
-    //     each cycle ("колбасится" effect). Set to 0 to keep the primary
+    //     each cycle (the jitter effect). Set to 0 to keep the primary
     //     shoot anim running (pistol / shotgun — single-shot weapons never
     //     hit the interlude because Timer1 expires via a new PUNCH before
     //     the anim switch would matter). The ID is a raw anim_id from

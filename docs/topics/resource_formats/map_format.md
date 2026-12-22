@@ -1,160 +1,159 @@
-# Формат карт уровней — Urban Chaos (.iam)
+# Level map format — Urban Chaos (.iam)
 
-**Расширения:** `.iam` (PC), `.pi`/`.pp` (PSX альтернативы)
-**Функция загрузки:** `fallen/Source/io.cpp::load_game_map()`
-**Заголовки:** `fallen/Headers/pap.h`, `fallen/Headers/io.h`
-**Расположение:** `original_game/fallen/Debug/data/*.iam`
+**Extensions:** `.iam` (PC), `.pi`/`.pp` (PSX alternatives)
+**Loading function:** `fallen/Source/io.cpp::load_game_map()`
+**Headers:** `fallen/Headers/pap.h`, `fallen/Headers/io.h`
+**Location:** `original_game/fallen/Debug/data/*.iam`
 
-**Важно:** Файлы карт = `.iam`, файлы миссий = `.ucm` (уровни/). Это разные форматы!
+**Important:** map files = `.iam`, mission files = `.ucm` (levels/). These are different formats!
 
 ---
 
-## Версии формата (save_type)
+## Format versions (save_type)
 
-| save_type | Значение |
+| save_type | Meaning |
 |-----------|----------|
-| < 18 | PSX-формат — другой layout объектов (MapThingPSX) |
-| >= 18 | PC-формат — LoadGameThing struct |
-| > 23 | Перед PAP_Hi: [4 байта] ob_size (размер OB struct); OB данные в SuperMap, не здесь |
-| >= 20 | После SuperMap: [4 байта] SLONG texture_set |
-| >= 25 | psx_textures_xy данные (PSX only — не переносить) |
-| >= 26 | Текстуры крыши 128×128 × 2 байта (PSX only — не переносить) |
+| < 18 | PSX format — a different object layout (MapThingPSX) |
+| >= 18 | PC format — LoadGameThing struct |
+| > 23 | Before PAP_Hi: [4 bytes] ob_size (size of the OB struct); OB data is in the SuperMap, not here |
+| >= 20 | After the SuperMap: [4 bytes] SLONG texture_set |
+| >= 25 | psx_textures_xy data (PSX only — don't port) |
+| >= 26 | Roof textures 128×128 × 2 bytes (PSX only — don't port) |
 
 ---
 
-## Бинарный формат (PC, save_type >= 18)
+## Binary format (PC, save_type >= 18)
 
 ```
-[4 байта]  SLONG save_type              — версия файла (18..28 встречается)
+[4 bytes]  SLONG save_type              — file version (18..28 occur)
 
-[если save_type > 23]:
-  [4 байта] SLONG ob_size              — размер OB_Ob struct (проверка совместимости)
+[if save_type > 23]:
+  [4 bytes] SLONG ob_size              — size of the OB_Ob struct (compatibility check)
 
-══ PAP_Hi: высокое разрешение (128 × 128 ячеек) ══
-struct PAP_Hi {         // 6 байт на ячейку
-    UWORD Texture;      // индекс текстуры тайла
-    UWORD Flags;        // битовые флаги (PAP_FLAG_*)
-    SBYTE Alt;          // высота: реальная высота = Alt * 8
-    SBYTE Height;       // не используется в финальной игре
+══ PAP_Hi: high resolution (128 × 128 cells) ══
+struct PAP_Hi {         // 6 bytes per cell
+    UWORD Texture;      // tile texture index
+    UWORD Flags;        // bit flags (PAP_FLAG_*)
+    SBYTE Alt;          // height: real height = Alt * 8
+    SBYTE Height;       // not used in the final game
 };
-// Итого: 128 × 128 × 6 = 98 304 байт
+// Total: 128 × 128 × 6 = 98,304 bytes
 
-[если PSX и save_type >= 26]:
-  [4 байта] ULONG check                 — must == sizeof(UWORD)*128*128
-  [32768 байт] UWORD WARE_roof_tex[128][128] — PSX текстуры крыши (SKIP)
-  [4 байта] ULONG check2                — must == 666
+[if PSX and save_type >= 26]:
+  [4 bytes] ULONG check                 — must == sizeof(UWORD)*128*128
+  [32768 bytes] UWORD WARE_roof_tex[128][128] — PSX roof textures (SKIP)
+  [4 bytes] ULONG check2                — must == 666
 
 ══ Animated Prims ══
-[2 байта]  UWORD anim_prim_count        — количество анимированных примов в уровне
+[2 bytes]  UWORD anim_prim_count        — number of animated prims in the level
 [anim_prim_count * sizeof(LoadGameThing)] LoadGameThing[]
-  — только записи TYPE=MAP_THING_TYPE_ANIM_PRIM
-  — при чтении: load_anim_prim_object(IndexOther) + create_anim_prim()
+  — only records with TYPE=MAP_THING_TYPE_ANIM_PRIM
+  — on read: load_anim_prim_object(IndexOther) + create_anim_prim()
 
-══ OB (объекты окружения: фонари, баки и т.д.) ══
-[если save_type < 23]:
-  [4 байта] SLONG OB_ob_upto            — количество OB объектов
-  [OB_ob_upto * sizeof(OB_Ob)] OB_ob[]  — массив объектов
+══ OB (environment objects: lamps, tanks, etc.) ══
+[if save_type < 23]:
+  [4 bytes] SLONG OB_ob_upto            — number of OB objects
+  [OB_ob_upto * sizeof(OB_Ob)] OB_ob[]  — object array
   [OB_SIZE*OB_SIZE * sizeof(OB_Mapwho)] OB_mapwho[]  — spatial hash
-[если save_type >= 23]: OB данные находятся в конце SuperMap секции (см. ниже)
+[if save_type >= 23]: OB data is at the end of the SuperMap section (see below)
 
 ══ SuperMap ══
-// load_super_map(handle, save_type) — здания, фасеты, интерьеры, walkables, OB
-// Содержимое описано в секции SuperMap ниже
+// load_super_map(handle, save_type) — buildings, facets, interiors, walkables, OB
+// Contents are described in the SuperMap section below
 
-[если save_type >= 20]:
-  [4 байта] SLONG texture_set           — набор текстур (0–21)
+[if save_type >= 20]:
+  [4 bytes] SLONG texture_set           — texture set (0–21)
 
-[если save_type >= 25 и PSX]:
-  [2*200*5 байт] psx_textures_xy        — UV таблица для PSX (SKIP)
+[if save_type >= 25 and PSX]:
+  [2*200*5 bytes] psx_textures_xy        — UV table for PSX (SKIP)
 ```
 
 ---
 
-## Структура LoadGameThing (PC, save_type >= 18)
+## LoadGameThing structure (PC, save_type >= 18)
 
 ```c
 struct LoadGameThing {
-    UWORD Type;          // MAP_THING_TYPE_* (тип объекта)
-    UWORD SubStype;      // подтип
-    SLONG X, Y, Z;       // позиция в world units (fixed-point)
-    ULONG Flags;         // флаги объекта
-    UWORD IndexOther;    // индекс связанного ресурса (номер anim prim)
-    UWORD AngleX;        // угол поворота X
-    UWORD AngleY;        // угол поворота Y
-    UWORD AngleZ;        // угол поворота Z
-    ULONG Dummy[4];      // резерв (16 байт)
+    UWORD Type;          // MAP_THING_TYPE_* (object type)
+    UWORD SubStype;      // subtype
+    SLONG X, Y, Z;       // position in world units (fixed-point)
+    ULONG Flags;         // object flags
+    UWORD IndexOther;    // index of the linked resource (anim prim number)
+    UWORD AngleX;        // rotation angle X
+    UWORD AngleY;        // rotation angle Y
+    UWORD AngleZ;        // rotation angle Z
+    ULONG Dummy[4];      // reserved (16 bytes)
 };
-// sizeof = 2+2+4+4+4+4+2+2+2+2+16 = 44 байта
+// sizeof = 2+2+4+4+4+4+2+2+2+2+16 = 44 bytes
 ```
 
 ---
 
-## SuperMap бинарный формат
+## SuperMap binary format
 
-Загружается функцией `load_super_map(handle, save_type)` в `supermap.cpp`.
+Loaded by `load_super_map(handle, save_type)` in `supermap.cpp`.
 
 ```
-[2 байта] UWORD next_dbuilding         — количество зданий
-[2 байта] UWORD next_dfacet            — количество фасетов (внешних стен)
-[2 байта] UWORD next_dstyle            — количество стилей отделки
+[2 bytes] UWORD next_dbuilding         — number of buildings
+[2 bytes] UWORD next_dfacet            — number of facets (outer walls)
+[2 bytes] UWORD next_dstyle            — number of finishing styles
 
-[если save_type >= 17]:
-  [2 байта] UWORD next_paint_mem       — байты кастомных текстур
-  [2 байта] UWORD next_dstorey         — количество этажей (DStorey)
+[if save_type >= 17]:
+  [2 bytes] UWORD next_paint_mem       — bytes of custom textures
+  [2 bytes] UWORD next_dstorey         — number of storeys (DStorey)
 
-[next_dbuilding * sizeof(DBuilding)]   — массив зданий
-[next_dfacet    * sizeof(DFacet)]      — массив фасетов (внешние грани зданий)
-[next_dstyle    * sizeof(UWORD)]       — таблица стилей
+[next_dbuilding * sizeof(DBuilding)]   — array of buildings
+[next_dfacet    * sizeof(DFacet)]      — array of facets (outer faces of buildings)
+[next_dstyle    * sizeof(UWORD)]       — style table
 
-[если save_type >= 17]:
-  [next_paint_mem * sizeof(UBYTE)]     — данные кастомных текстур
-  [next_dstorey   * sizeof(DStorey)]   — данные этажей зданий
+[if save_type >= 17]:
+  [next_paint_mem * sizeof(UBYTE)]     — custom texture data
+  [next_dstorey   * sizeof(DStorey)]   — building storey data
 
-[если save_type >= 21]:
-  [sizeof(next_inside_storey)] UWORD   — количество внутренних этажей
-  [sizeof(next_inside_stair)]  UWORD   — количество лестниц
-  [sizeof(next_inside_block)]  SLONG   — байты комнатных карт
-  [next_inside_storey * sizeof(InsideStorey)]  — интерьеры зданий
-  [next_inside_stair  * sizeof(Staircase)]     — лестничные связи
-  [next_inside_block  * sizeof(UBYTE)]         — room-id карты по mapsquare
+[if save_type >= 21]:
+  [sizeof(next_inside_storey)] UWORD   — number of interior storeys
+  [sizeof(next_inside_stair)]  UWORD   — number of staircases
+  [sizeof(next_inside_block)]  SLONG   — bytes of room maps
+  [next_inside_storey * sizeof(InsideStorey)]  — building interiors
+  [next_inside_stair  * sizeof(Staircase)]     — staircase links
+  [next_inside_block  * sizeof(UBYTE)]         — room-id maps per mapsquare
 
 [walkables data] — load_walkables(handle, save_type)
 
-[если save_type >= 23]:
-  [sizeof(OB_ob_upto)] SLONG           — количество OB объектов
-  [OB_ob_upto * sizeof(OB_Ob)]         — OB объекты (фонари, баки, урны)
-  [OB_SIZE*OB_SIZE * sizeof(OB_Mapwho)] — spatial hash OB объектов
+[if save_type >= 23]:
+  [sizeof(OB_ob_upto)] SLONG           — number of OB objects
+  [OB_ob_upto * sizeof(OB_Ob)]         — OB objects (lamps, tanks, bins)
+  [OB_SIZE*OB_SIZE * sizeof(OB_Mapwho)] — spatial hash of OB objects
 ```
 
 ---
 
 ## PAP_Lo — low resolution map (32 × 32)
 
-PAP_Lo **не сохраняется** в файл. Строится при загрузке:
-- `MapWho` — обнуляется, заполняется при создании Thing
-- `Walkable` — берётся из PAP_Hi → supermap walkables
-- `ColVectHead` — строится из dfacets при load_super_map
-- `water`, `Flag` — из PAP_Hi.Flags
+PAP_Lo is **not saved** to the file. It is built on load:
+- `MapWho` — zeroed, filled in when Things are created
+- `Walkable` — taken from PAP_Hi → supermap walkables
+- `ColVectHead` — built from dfacets in load_super_map
+- `water`, `Flag` — from PAP_Hi.Flags
 
 ---
 
-## Флаги PAP_Hi
+## PAP_Hi flags
 
 ```c
-#define PAP_FLAG_SHADOW_1      (1<<0)   // запечённая тень, направление 1
-#define PAP_FLAG_SHADOW_2      (1<<1)   // запечённая тень, направление 2
-#define PAP_FLAG_SHADOW_3      (1<<2)   // запечённая тень, направление 3
-#define PAP_FLAG_REFLECTIVE    (1<<3)   // отражающая поверхность (лужи)
-#define PAP_FLAG_HIDDEN        (1<<4)   // ячейка скрыта от рендеринга
+#define PAP_FLAG_SHADOW_1      (1<<0)   // baked shadow, direction 1
+#define PAP_FLAG_SHADOW_2      (1<<1)   // baked shadow, direction 2
+#define PAP_FLAG_SHADOW_3      (1<<2)   // baked shadow, direction 3
+#define PAP_FLAG_REFLECTIVE    (1<<3)   // reflective surface (puddles)
+#define PAP_FLAG_HIDDEN        (1<<4)   // cell hidden from rendering
 ```
 
-Тени запекаются при загрузке в `shadow.cpp::SHADOW_do()`.
-Направление источника тени: SHADOW_DIR_X=+147, Y=-148, Z=-147.
+Shadows are baked on load in `shadow.cpp::SHADOW_do()`.
+Shadow source direction: SHADOW_DIR_X=+147, Y=-148, Z=-147.
 
 ---
 
-## Наборы текстур (texture_set 0–21)
+## Texture sets (texture_set 0–21)
 
-Определяют визуальный стиль уровня (город, снег, лес, порт и т.д.).
-`TEXTURE_choose_set(texture_set)` в `texture.cpp` — загружает нужный набор.
-
+Define the visual style of a level (city, snow, forest, port, etc.).
+`TEXTURE_choose_set(texture_set)` in `texture.cpp` loads the right set.

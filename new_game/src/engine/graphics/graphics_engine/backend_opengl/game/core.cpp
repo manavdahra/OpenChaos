@@ -112,7 +112,7 @@ static float s_fog_near = 0.0f, s_fog_far = 1.0f;
 static int s_farfacet_mode = 0;
 
 // Multi-pass overlay composition (render_batching_plan.md Phase A —
-// Шаг 3.2 scaffolding). Set via ge_set_overlay_state(). When mode != 0,
+// Step 3.2 scaffolding). Set via ge_set_overlay_state(). When mode != 0,
 // the fragment shader samples u_overlay_tex (texture unit 1) at the same
 // UV as the diffuse texture and composites it (additive for SELF_ILLUM,
 // alpha-blend for WINDOW). When mode == 0, the composition path is

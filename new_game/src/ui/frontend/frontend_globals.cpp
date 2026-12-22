@@ -75,11 +75,11 @@ RawMenuData raw_menu_data[] = {
     { 0, OT_BUTTON, X_CANCEL, 0, FE_BACK },
     { FE_CONFIG, OT_BUTTON, X_OPTIONS, 0, FE_CONFIG_OPTIONS },
     { 0, OT_BUTTON, X_SOUND, 0, FE_CONFIG_AUDIO },
-    // Здесь раньше был пункт Options→Keyboard и связанный sub-screen с
-    // переназначением клавиш (OT_KEYPRESS items + OT_RESET). Снесено в
-    // action_map шаге 1b: переназначение в UI отключено в 1.0, биндинги
-    // хардкодятся через ACT_* константы. История — git log.
-    // См. archive/new_game_devlog/input_system/action_map/plan.md.
+    // An Options→Keyboard item and its key-rebinding sub-screen used to
+    // live here (OT_KEYPRESS items + OT_RESET). Removed in action_map
+    // step 1b: rebinding in the UI is disabled in 1.0, the bindings are
+    // hard-coded via the ACT_* constants. History — git log.
+    // See archive/new_game_devlog/input_system/action_map/plan.md.
     { 0, OT_BUTTON, X_OKAY, 0, FE_BACK },
     { FE_CONFIG_AUDIO, OT_SLIDER, X_VOLUME, 0, 128 },
     { 0, OT_SLIDER, X_AMBIENT, 0, 128 },

@@ -1,75 +1,75 @@
-# libDualsense — скоп либы (what belongs here vs. in the consumer)
+# libDualsense — library scope (what belongs here vs. in the consumer)
 
-Доктринальная памятка: что имеет право лежать внутри `libDualsense/`
-и что нет.
+A doctrinal note: what is allowed to live inside `libDualsense/`
+and what isn't.
 
-## Правило
+## The rule
 
-libDualsense — **функциональный wire-level DualSense API**. В ней
-лежит только то, что потребитель (игра, движок, приложение)
-**действительно вызвал бы в продакшене** чтобы драйвить DualSense
-через HID.
+libDualsense is a **functional wire-level DualSense API**. It
+contains only what a consumer (game, engine, application)
+**would actually call in production** to drive a DualSense
+over HID.
 
-**Внутри либы:**
-- Открытие/закрытие устройства, input/output reports, adaptive
-  triggers, feature reports, `test_command` primitive, factory-data
-  геттеры, IMU calibration helpers.
-- Нормализация raw-байтов которые **любой** потребитель иначе
-  реализовал бы заново (stick axis → ±1.0, trigger → 0..1). Это
-  функционал, а не диагностика — он делает API user/code-friendly
-  без потери гибкости (raw fields тоже остаются доступны).
+**Inside the library:**
+- Opening/closing the device, input/output reports, adaptive
+  triggers, feature reports, the `test_command` primitive, factory-data
+  getters, IMU calibration helpers.
+- Normalization of raw bytes that **any** consumer would otherwise
+  implement again (stick axis → ±1.0, trigger → 0..1). This is
+  functionality, not diagnostics — it makes the API user/code-friendly
+  without losing flexibility (the raw fields stay available too).
 
-**Снаружи либы (в потребителе):**
-- Диагностические обёртки ради обёрток.
-- Всё, что существует только чтобы **проверить саму либу** или
-  подготовить test scenario.
+**Outside the library (in the consumer):**
+- Diagnostic wrappers for the sake of wrappers.
+- Anything that exists only to **check the library itself** or
+  to prepare a test scenario.
 
-## Практические примеры того что НЕ идёт в либу
+## Practical examples of what does NOT go into the library
 
-- Проигрывание 1 kHz тестового тона через спикер / jack контроллера —
-  реализовано в игровом тестере через публичный `test_command(Audio,
-  ...)`, файл
+- Playing a 1 kHz test tone through the controller's speaker / jack —
+  implemented in the in-game tester via the public `test_command(Audio,
+  ...)`, file
   [`../../new_game/src/engine/debug/input_debug/input_debug_dualsense.cpp`](../../../new_game/src/engine/debug/input_debug/input_debug_dualsense.cpp)
   (`send_audio_test_tone` / `audio_test_tone_force_off`).
-- Probe-хелперы «работает ли сейчас вибрация на этом коннекшене»
-  (потребитель сам может выставить `OutputState::rumble_*`).
-- Debug-принты, hex-dump хелперы, pretty-print для `InputState`.
-- Любой convenience-wrapper, единственная мотивация которого —
-  «так проще вызвать из тестера».
+- Probe helpers like "does vibration work on this connection right now"
+  (the consumer can set `OutputState::rumble_*` itself).
+- Debug prints, hex-dump helpers, pretty-print for `InputState`.
+- Any convenience wrapper whose only motivation is
+  "it's easier to call from the tester this way".
 
-## Практические примеры того что ИДЁТ в либу
+## Practical examples of what DOES go into the library
 
-- Всё что кодирует реальную HID-операцию: open device, send output
-  report, parse input report, получить firmware info, применить IMU
-  calibration к raw sample.
-- `normalize_stick_axis()` / `normalize_trigger()` в `ds_input.h` —
-  формула одна и та же у каждого потребителя, смысла её дублировать
-  нет.
+- Everything that encodes a real HID operation: open device, send output
+  report, parse input report, get firmware info, apply IMU
+  calibration to a raw sample.
+- `normalize_stick_axis()` / `normalize_trigger()` in `ds_input.h` —
+  the formula is the same for every consumer, there's no point in
+  duplicating it.
 
-## Правило принятия решения
+## Decision rule
 
-Перед тем как добавить что-то в `libDualsense/`, спросить себя:
+Before adding something to `libDualsense/`, ask yourself:
 
-> **Будет ли это вызывать реальный потребитель в продакшене, или
-> только чтобы убедиться что либа ведёт себя правильно?**
+> **Will a real consumer call this in production, or
+> only to make sure the library behaves correctly?**
 
-Если второе — это в тестер / игру / диагностическое приложение,
-а не в либу.
+If the latter — it goes into the tester / game / diagnostic application,
+not into the library.
 
-## Почему
+## Why
 
-- Либа должна быть минимальной и переиспользуемой между потребителями.
-- Тестер-специфичные обёртки раздувают API и размазывают границу между
-  «что делает игра» и «что проверяет тестер».
-- Потребители всегда могут скомпозировать публичные примитивы
-  (`test_command`, `device_send_output`, …) для любого диагностического
-  сценария — и именно так это и делается в нашем in-game тестере.
+- The library must be minimal and reusable across consumers.
+- Tester-specific wrappers bloat the API and blur the line between
+  "what the game does" and "what the tester checks".
+- Consumers can always compose the public primitives
+  (`test_command`, `device_send_output`, …) for any diagnostic
+  scenario — and that's exactly how it's done in our in-game tester.
 
-## История
+## History
 
-- **2026-04-18** — принцип зафиксирован после того как предложил
-  добавить `ds_audio_test.h` (1 kHz test tone wrappers) в саму либу;
-  пользователь отклонил с формулировкой «либа только для реализации
-  функционала, дополнительные обёртки и прочее говно там не нужно —
-  пусть это игра имплементит». Test tone переехал в in-game тестер,
-  собирается из существующего публичного `test_command()`.
+- **2026-04-18** — the principle was recorded after the assistant proposed
+  adding `ds_audio_test.h` (1 kHz test tone wrappers) to the library itself;
+  the user rejected it with the wording (translated) "the library is only for implementing
+  functionality, extra wrappers and other junk aren't needed there —
+  let the game implement it". The test tone moved to the in-game tester,
+  built from the existing public `test_command()`.

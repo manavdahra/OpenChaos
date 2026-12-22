@@ -1,59 +1,59 @@
 # DualSense adaptive trigger — hard facts
 
-Только проверенные/измеренные факты. Без предположений, без описаний кода,
-без истории. Каждый факт — однострочный, с пометкой откуда (`measured`,
+Only verified/measured facts. No assumptions, no code descriptions,
+no history. Each fact is one line, marked with its source (`measured`,
 `code`, `reverse-engineered`, `community`).
 
-Ссылки на детали:
-- Реализация и история отладки — [`weapon_haptic_and_adaptive_trigger.md`](../../../archive/new_game_devlog/weapon_haptic_and_adaptive_trigger.md)
-- Тестовый инструмент — `new_game/src/engine/input/weapon_feel_test.cpp` (живёт в ветке `dualsence_test`, не в main)
-- Полный аудит реализации эффектов в либе vs. Nielk1 спека — [`dualsense_lib_pr_notes.md`](../../../archive/new_game_devlog/dualsense_libs_reference/dualsense_lib_pr_notes.md) раздел 6.6
-- Reverse-engineered packing всех эффектов — [Nielk1 gist (HTML)](https://gist.github.com/Nielk1/6d54cc2c00d2201ccb8c2720ad7538db) / [raw](https://gist.githubusercontent.com/Nielk1/6d54cc2c00d2201ccb8c2720ad7538db/raw)
-- Независимые подтверждения спеки:
-  - [DualSenseX/DSX UDP API example](https://github.com/Paliverse/DualSenseX) — коммерческий продукт, ranges параметров для Weapon/Bow/Galloping идентичны Nielk1
-  - [Ohjurot/DualSense-Windows (DS5W)](https://github.com/Ohjurot/DualSense-Windows) — open-source C++ library, читает feedback offsets 0x29/0x2A ровно как мы патчим
+Links to details:
+- Implementation and debugging history — [`weapon_haptic_and_adaptive_trigger.md`](../../../archive/new_game_devlog/weapon_haptic_and_adaptive_trigger.md)
+- Test tool — `new_game/src/engine/input/weapon_feel_test.cpp` (lives in the `dualsence_test` branch, not in main)
+- Full audit of the library's effect implementations vs. the Nielk1 spec — [`dualsense_lib_pr_notes.md`](../../../archive/new_game_devlog/dualsense_libs_reference/dualsense_lib_pr_notes.md), section 6.6
+- Reverse-engineered packing of all effects — [Nielk1 gist (HTML)](https://gist.github.com/Nielk1/6d54cc2c00d2201ccb8c2720ad7538db) / [raw](https://gist.githubusercontent.com/Nielk1/6d54cc2c00d2201ccb8c2720ad7538db/raw)
+- Independent confirmations of the spec:
+  - [DualSenseX/DSX UDP API example](https://github.com/Paliverse/DualSenseX) — a commercial product, the parameter ranges for Weapon/Bow/Galloping are identical to Nielk1
+  - [Ohjurot/DualSense-Windows (DS5W)](https://github.com/Ohjurot/DualSense-Windows) — an open-source C++ library, reads the feedback offsets 0x29/0x2A exactly the way we patch them
 
-## Hardware Weapon25 эффект
+## Hardware Weapon25 effect
 
-- **Click rate limit ≈ 300 мс** (measured 2026-04-15, уточнено 2026-04-17).
-  Если жать R2 чаще чем раз в ~300 мс, hardware Weapon25 моторчик
-  не успевает перевзвестись. Клики начинают пропадать. На интервалах
-  ниже **~200 мс** клики **не срабатывают вообще**, и сопротивление в
-  триггере тоже исчезает — мотор просто не успевает реагировать.
-  Источник: `weapon_feel_test` observation mode, тапы в разном темпе с
-  визуальным контролем `last gap`. В диапазоне 200-300мс клики идут
-  нерегулярно (иногда есть, иногда нет), стабильно только ≥300мс.
+- **Click rate limit ≈ 300 ms** (measured 2026-04-15, refined 2026-04-17).
+  If R2 is pressed more often than once every ~300 ms, the hardware Weapon25 motor
+  doesn't have time to re-arm. Clicks start to drop out. At intervals
+  below **~200 ms** the clicks **don't fire at all**, and the resistance in
+  the trigger disappears too — the motor simply can't react in time.
+  Source: `weapon_feel_test` observation mode, taps at different tempos with
+  visual control of `last gap`. In the 200-300 ms range clicks come
+  irregularly (sometimes yes, sometimes no), stable only at ≥300 ms.
 
-- **Эффект автоматически "рассинхронизируется" при быстрой стрельбе даже
-  без команд от PC** (measured 2026-04-15).
-  Один раз отправили `mode=AIM_GUN`, больше ничего не трогаем. При
-  быстром тапе клики всё равно начинают пропадать — это **внутренняя
-  hardware проблема**, не наш HID race.
+- **The effect automatically "desyncs" during fast firing even
+  without commands from the PC** (measured 2026-04-15).
+  We sent `mode=AIM_GUN` once and touched nothing else. With
+  fast tapping the clicks still start to drop out — this is an **internal
+  hardware problem**, not our HID race.
 
-- **UPDATE (2026-04-17): rate limit ~300мс был артефактом vendored
-  либы, а не самого железа.** Предыдущие измерения (2026-04-15) делались
-  когда мы использовали `dualsense-multiplatform` с кривым Weapon25
-  packing'ом. Железо получало сломанные параметры и частично
-  глючило — отсюда нестабильные клики при быстрых тапах. После миграции
-  на свой `libDualsense` с правильным packing'ом **клики стабильно
-  срабатывают на каждом нажатии даже при максимально быстром тапе
-  игрока**, без каких-либо программных трюков (mode=NONE pulse'ов,
-  таймаутов и т.п.). Мотор не имеет заметного внутреннего rate limit
-  когда получает валидные HID пакеты.
+- **UPDATE (2026-04-17): the ~300 ms rate limit was an artifact of the vendored
+  library, not of the hardware itself.** The earlier measurements (2026-04-15) were made
+  while we used `dualsense-multiplatform` with its broken Weapon25
+  packing. The hardware received broken parameters and partially
+  glitched — hence the unstable clicks on fast taps. After migrating
+  to our own `libDualsense` with the correct packing, **clicks fire
+  reliably on every press even at the player's fastest possible
+  tapping**, without any software tricks (mode=NONE pulses,
+  timeouts, etc.). The motor has no noticeable internal rate limit
+  when it receives valid HID packets.
 
-  **Следствие для дизайна**: PC-side логика OpenChaos не делает
-  motor-reset трюков. Mode=AIM_GUN держится непрерывно пока оружие
-  готово. Cooldown-gate (`fire_cooldown_ms` в `WeaponFeelProfile`)
-  нужен только для синхронизации с game-side Timer1 (чтобы не было
-  клика без выстрела во время cooldown'а оружия), не для мотора.
+  **Design consequence**: OpenChaos's PC-side logic doesn't do
+  motor-reset tricks. Mode=AIM_GUN is held continuously while the weapon
+  is ready. The cooldown gate (`fire_cooldown_ms` in `WeaponFeelProfile`)
+  is needed only to sync with the game-side Timer1 (so there's no
+  click without a shot during the weapon's cooldown), not for the motor.
 
-- **Параметры эффекта Weapon25 — реальная спека** (reverse-engineered,
+- **Weapon25 effect parameters — the real spec** (reverse-engineered,
   source: [Nielk1 gist](https://gist.github.com/Nielk1/6d54cc2c00d2201ccb8c2720ad7538db)
-  + [raw текст](https://gist.githubusercontent.com/Nielk1/6d54cc2c00d2201ccb8c2720ad7538db/raw)).
-  - `startPosition`: **2-7** — точка начала зоны эффекта в 16-битном
+  + [raw text](https://gist.githubusercontent.com/Nielk1/6d54cc2c00d2201ccb8c2720ad7538db/raw)).
+  - `startPosition`: **2-7** — start point of the effect zone in a 16-bit
     bitmap
-  - `endPosition`: `startPosition+1`..**8** — точка окончания зоны
-  - `strength`: **0-8** — сила сопротивления/щелчка (в wire идёт как
+  - `endPosition`: `startPosition+1`..**8** — end point of the zone
+  - `strength`: **0-8** — resistance/click strength (goes on the wire as
     `strength-1`)
   Wire format:
   ```
@@ -63,110 +63,110 @@
   byte[3] = strength - 1
   ```
 
-- **`dualsense-multiplatform` оригинальная Weapon25 packing сломана**
-  (measured 2026-04-16 через A/B тест).
-  Функция `Weapon25()` в `GamepadTrigger.h` пакует параметры так:
+- **The original `dualsense-multiplatform` Weapon25 packing is broken**
+  (measured 2026-04-16 via an A/B test).
+  The `Weapon25()` function in `GamepadTrigger.h` packs the parameters like this:
   ```
   byte[1] = (StartZone << 4) | (Amplitude & 0x0F)
   byte[2] = Behavior
   byte[3] = Trigger & 0x0F
   ```
-  Это **не соответствует** реальной Sony спеке (см. выше). Hardware
-  получает паразитный bitmap сконкатенированный из 4-битных полей
-  `StartZone` и `Amplitude` — и судя по всему либо игнорирует такой
-  вход, либо выдаёт близкое к default-ному поведение независимо от
-  параметров. Экспериментально подтверждено: одни и те же тестовые
-  значения `(2, 8, 8, 0)` с оригинальной упаковкой дают слабый
-  глубокий клик (как "дефолт"), а после фикса упаковки — сильное
-  сопротивление по всему ходу курка с максимальной силой. Разница
-  воспроизводимая и явная.
+  This **does not match** the real Sony spec (see above). The hardware
+  receives a spurious bitmap concatenated from the 4-bit fields
+  `StartZone` and `Amplitude` — and apparently either ignores such
+  input or produces behavior close to the default regardless of the
+  parameters. Confirmed experimentally: the same test
+  values `(2, 8, 8, 0)` with the original packing give a weak
+  deep click (like the "default"), and after fixing the packing — strong
+  resistance over the whole trigger travel at maximum strength. The difference
+  is reproducible and obvious.
 
-- **Есть отдельный эффект `Limited_Weapon` (0x12)** (community RE,
-  не проверено эмпирически).
-  Другой mode code (`0x12`), не 0x25. Использует raw direct packing
-  (без bitmap): `byte[1]=startPosition`, `byte[2]=endPosition`,
-  `byte[3]=strength`. Range checks жёстче: `startPosition >= 16`,
-  `endPosition` в пределах `[start, start+100]`. В либе
-  `dualsense-multiplatform` **вообще не реализован** — нет
-  `SetLimited_Weapon12()` и mode handling'а. Пока не использовали
-  в OpenChaos, не исследовали, не тестировали. Упомянут для
-  полноты картины.
+- **There is a separate effect `Limited_Weapon` (0x12)** (community RE,
+  not verified empirically).
+  A different mode code (`0x12`), not 0x25. Uses raw direct packing
+  (no bitmap): `byte[1]=startPosition`, `byte[2]=endPosition`,
+  `byte[3]=strength`. The range checks are stricter: `startPosition >= 16`,
+  `endPosition` within `[start, start+100]`. In the
+  `dualsense-multiplatform` library it is **not implemented at all** — no
+  `SetLimited_Weapon12()` and no mode handling. Not used yet
+  in OpenChaos, not investigated, not tested. Mentioned for
+  completeness.
 
-- **Аудит ВСЕХ trigger effect функций в либе против Nielk1 спеки**
-  (measured 2026-04-16). Большинство функций с bitmap-packing
-  (Bow22, Weapon25, MachineGun26, Machine27) **сломаны аналогично
-  Weapon25** — не строят правильный bitmap, пишут raw значения или
-  magic-числа. Только `Off`, `Resistance (0x01)`, `GameCube (0x02)`
-  реализованы корректно (это raw-packing эффекты). Галопинг частично
-  работает (bitmap ок, кодировка feet сломана). Полный аудит —
-  [`dualsense_lib_pr_notes.md`](../../../archive/new_game_devlog/dualsense_libs_reference/dualsense_lib_pr_notes.md) раздел 6.6
-  и [`dualsense_protocol_reference.md`](dualsense_protocol_reference.md)
-  раздел 4.1. **Практическое следствие**: нельзя доверять ни одному
-  сложному эффекту либы без сверки packing'а против спеки.
+- **Audit of ALL trigger effect functions in the library against the Nielk1 spec**
+  (measured 2026-04-16). Most functions with bitmap packing
+  (Bow22, Weapon25, MachineGun26, Machine27) are **broken the same way as
+  Weapon25** — they don't build the correct bitmap, they write raw values or
+  magic numbers. Only `Off`, `Resistance (0x01)`, `GameCube (0x02)`
+  are implemented correctly (these are raw-packing effects). Galloping partially
+  works (bitmap ok, feet encoding broken). Full audit —
+  [`dualsense_lib_pr_notes.md`](../../../archive/new_game_devlog/dualsense_libs_reference/dualsense_lib_pr_notes.md), section 6.6
+  and [`dualsense_protocol_reference.md`](dualsense_protocol_reference.md),
+  section 4.1. **Practical consequence**: no complex effect of the library
+  can be trusted without checking its packing against the spec.
 
-- **Trigger feedback status байт существует в input report и работает**
-  (measured 2026-04-15 после локального патча либы).
-  Layout байта: bits 0-3 = state nybble, bit 4 = effect-active flag.
-  Offsets в нормализованном буфере: R2 = `41`, L2 = `42`. Источник
-  оффсетов: nondebug/dualsense reverse-engineering. Поведение
-  bit 4 (act) проверено эмпирически на DualSense через Bluetooth
-  на Windows 11.
+- **The trigger feedback status byte exists in the input report and works**
+  (measured 2026-04-15 after a local library patch).
+  Byte layout: bits 0-3 = state nybble, bit 4 = effect-active flag.
+  Offsets in the normalized buffer: R2 = `41`, L2 = `42`. Source of the
+  offsets: nondebug/dualsense reverse-engineering. The behavior of
+  bit 4 (act) was verified empirically on a DualSense over Bluetooth
+  on Windows 11.
 
-  - **bit 4 (act) — работает как ожидалось.** `act=1` ровно в зоне
-    сопротивления курка (мотор активен), `act=0` всё остальное время.
-    Переход `act: 1 → 0` происходит **в момент физического щелчка**
-    (или когда игрок снимает палец с курка не доведя до щелчка).
-    Это **прямой сигнал из железа**, можно строить fire-detection
-    без угадайки по позиции r2.
+  - **bit 4 (act) — works as expected.** `act=1` exactly in the trigger's
+    resistance zone (the motor is active), `act=0` the rest of the time.
+    The transition `act: 1 → 0` happens **at the moment of the physical click**
+    (or when the player lifts the finger off the trigger without reaching the click).
+    This is a **direct signal from the hardware**, fire detection can be built
+    without guessing from the r2 position.
 
-  - **Чистая логика детекта щелчка**: rising edge `act 1→0`
-    одновременно с r2 idущим вверх (растущим) = щелчок физически
-    случился. Если r2 в этот же момент падает — это release, не
-    щелчок.
+  - **Clean click-detection logic**: the edge `act 1→0`
+    together with r2 going up (rising) = the click physically
+    happened. If r2 is falling at the same moment — it's a release, not
+    a click.
 
-- **state nybble (bits 0-3) ведёт себя НЕ так как описано в Nielk1
+- **The state nybble (bits 0-3) does NOT behave as described in the Nielk1
   gist** (measured 2026-04-15/16).
-  Gist утверждает что значения это `0` = до зоны, `1` = внутри,
-  `2` = за зоной. **На реальном железе значения 3-9** в зависимости
-  от зоны, а не 0-2.
+  The gist claims the values are `0` = before the zone, `1` = inside,
+  `2` = after the zone. **On real hardware the values are 3-9** depending
+  on the zone, not 0-2.
 
-  После применения patched Weapon25 packing (correct bitmap) видно
-  что nybble **меняется пропорционально позиции курка внутри зоны
-  эффекта**: при зоне `[2,8]` значения идут ~3 в idle, растут до 8
-  при продавливании, 9 после клика. При зоне `[4,6]` значения 5-6
-  преимущественно, плюс 9 после клика. То есть это скорее
-  position-in-zone индикатор, чем простая 3-state логика из gist'а.
+  After applying the patched Weapon25 packing (correct bitmap) it is visible
+  that the nybble **changes in proportion to the trigger position inside the effect
+  zone**: with the zone `[2,8]` the values go ~3 at idle, rise to 8
+  when pressed through, 9 after the click. With the zone `[4,6]` the values are mostly 5-6,
+  plus 9 after the click. So it is more of a
+  position-in-zone indicator than the simple 3-state logic from the gist.
 
-  Наблюдается jitter в idle — значения случайно прыгают между двумя
-  соседними, например 2 и 3. Это не меняет общую семантику но
-  означает что использовать nybble как точный индикатор позиции
-  нельзя без сглаживания. Эмпирические наблюдения (DualSense BT, Windows):
+  Jitter is observed at idle — the values randomly jump between two
+  neighbors, e.g. 2 and 3. This doesn't change the overall semantics, but
+  means the nybble can't be used as an exact position indicator
+  without smoothing. Empirical observations (DualSense BT, Windows):
 
-  | Состояние | Значение nybble |
+  | State | Nybble value |
   |-----------|-----------------|
-  | Idle, курок отпущен полностью | в основном `5`, иногда `4` |
-  | Свободный ход курка до зоны | `4`/`5`, нажатие здесь не влияет |
-  | В зоне сопротивления (act=1) | в основном `5`, изредка `4` |
-  | Глубже давишь, перед самым щелчком | `5` → `6` |
-  | Совсем глубоко перед срывом | иногда мелькает `7` |
-  | После щелчка, курок продавлен | всегда `9` |
-  | Подъём курка из продавленного | `9` → резко `7` (с тактильным микро-импульсом мотора) → `6` → `5` |
-  | `8` | не наблюдается ни разу |
+  | Idle, trigger fully released | mostly `5`, sometimes `4` |
+  | Free travel of the trigger before the zone | `4`/`5`, pressing here has no effect |
+  | In the resistance zone (act=1) | mostly `5`, occasionally `4` |
+  | Pressing deeper, right before the click | `5` → `6` |
+  | Very deep, just before the break | `7` sometimes flickers |
+  | After the click, trigger pressed through | always `9` |
+  | Lifting the trigger from pressed-through | `9` → sharply `7` (with a tactile micro-pulse of the motor) → `6` → `5` |
+  | `8` | never observed |
 
-  Из-за того что nybble значения не соответствуют документации, для
-  детекта щелчка **используем bit 4 (act flag)**, а не nybble. Nybble
-  можно изучить дальше как индикатор более тонкого состояния мотора
-  (например, переход в `9` = "только что выстрелил, ещё не
-  перевзвёлся"), но пока это нам не нужно.
+  Since the nybble values don't match the documentation, for
+  click detection **we use bit 4 (the act flag)**, not the nybble. The nybble
+  can be studied further as an indicator of a finer motor state
+  (e.g. the transition to `9` = "just fired, not yet
+  re-armed"), but we don't need that yet.
 
-## Feedback-репортинг зависит от семейства эффекта
+## Feedback reporting depends on the effect family
 
-- **"Полные" эффекты репортят `act` bit и position nybble, "simple" /
-  "limited" варианты — нет** (measured 2026-04-17, Windows 11 Pro через
-  F11 → DualSense → TRIGGERS тестер панели отладки ввода).
+- **"Full" effects report the `act` bit and the position nybble, the "simple" /
+  "limited" variants don't** (measured 2026-04-17, Windows 11 Pro via
+  F11 → DualSense → TRIGGERS tester of the input debug panel).
 
-  Группа A — **репортят** feedback status (обе части — act bit 4
-  и nybble bits 0-3):
+  Group A — **report** feedback status (both parts — act bit 4
+  and nybble bits 0-3):
   - `Feedback` (0x21)
   - `Weapon` (0x25)
   - `Vibration` (0x26)
@@ -174,69 +174,69 @@
   - `Machine` (0x27)
   - `Galloping` (0x23)
 
-  Группа B — **НЕ репортят** feedback status (ни act, ни nybble):
+  Group B — **DON'T report** feedback status (neither act nor nybble):
   - `Simple_Feedback` (0x01)
   - `Simple_Weapon` (0x02)
   - `Simple_Vibration` (0x06)
   - `Limited_Feedback` (0x11)
   - `Limited_Weapon` (0x12)
 
-  Эффекты из группы B физически отрабатывают на моторе (сопротивление
-  / клик / вибрация чувствуются), но контроллер **не посылает
-  диагностику** — байты 0x29/0x2A остаются в idle-состоянии как будто
-  эффект выключен.
+  Group B effects physically work on the motor (the resistance
+  / click / vibration can be felt), but the controller **doesn't send
+  diagnostics** — bytes 0x29/0x2A stay in the idle state as if
+  the effect were off.
 
-- **Функционально в группах A/B нет заметной тактильной разницы** для
-  однотипных эффектов — Weapon / Simple_Weapon / Limited_Weapon на
-  руках ощущаются одинаково при сравнимых параметрах. Различие
-  фактически только в наличии/отсутствии `act`+nybble в input report.
+- **Functionally there's no noticeable tactile difference between groups A/B** for
+  effects of the same kind — Weapon / Simple_Weapon / Limited_Weapon
+  feel the same in the hand with comparable parameters. The difference
+  is effectively only the presence/absence of `act`+nybble in the input report.
 
-  **Практическое следствие**: для любой логики которая хочет знать
-  момент срабатывания эффекта (fire detection через rising edge
-  `act 1→0`, прогресс-индикаторы, etc.) — нужно использовать
-  full-name эффекты из группы A. Simple/Limited варианты подходят
-  только если effect-active сигнал не нужен.
+  **Practical consequence**: for any logic that wants to know
+  the moment an effect fires (fire detection via the edge
+  `act 1→0`, progress indicators, etc.) — use
+  the full-name effects from group A. The Simple/Limited variants are suitable
+  only if the effect-active signal isn't needed.
 
-## Поведение при ревизиях контроллера
+## Behavior across controller revisions
 
-- **Стандартный DualSense ведёт себя одинаково на всех ревизиях**
+- **The standard DualSense behaves the same on all revisions**
   (community knowledge).
-  Sony стандартизировала эффекты адаптивных курков как часть PS5
-  платформенного API. Все ревизии CFI-ZCT1/CFI-ZCT1W и т.д. имеют одну
-  прошивку курков. Эмпирические замеры (точка щелчка, click rate
-  limit) — универсальны, не зависят от конкретного контроллера.
-  DualSense Edge — премиум-версия с механически другими курками, но
-  HID-эффекты те же.
+  Sony standardized the adaptive trigger effects as part of the PS5
+  platform API. All revisions CFI-ZCT1/CFI-ZCT1W etc. have the same
+  trigger firmware. Empirical measurements (click point, click rate
+  limit) are universal and don't depend on the specific controller.
+  The DualSense Edge is a premium version with mechanically different triggers, but
+  the same HID effects.
 
 ## HID transport
 
-- **Bluetooth round-trip latency ≈ 7-30 мс** для DualSense (community).
-  Не измеряли на нашем конкретном контроллере, общеизвестная
-  характеристика BT HID.
+- **Bluetooth round-trip latency ≈ 7-30 ms** for the DualSense (community).
+  Not measured on our specific controller, a well-known
+  characteristic of BT HID.
 
-- **R2 семплируется раз в game tick (~30 Hz, ~33 мс)** (code).
-  Между тиками промежуточные значения не видны. Физическое движение
-  курка быстрее одного тика для нас "мгновенное" (0 → 254 за один poll).
+- **R2 is sampled once per game tick (~30 Hz, ~33 ms)** (code).
+  Intermediate values between ticks are not visible. Physical trigger movement
+  faster than one tick is "instant" for us (0 → 254 in one poll).
 
-## Что **не знаем** и хотелось бы измерить
+## What we **don't know** and would like to measure
 
-- Точное значение `r2` в момент физического щелчка (точка start_zone).
-  Теперь когда работает `act` bit — можно автоматически: записываем r2
-  в момент перехода `act: 1→0` с растущим r2.
-- Наблюдается ли motor engagement delay после `mode=AIM_GUN`. План:
-  hardware delay test (см. `weapon_haptic_and_adaptive_trigger.md`,
-  пока не сделан, возможно перекрывается с rate-limit фактом выше).
-- Реальное соответствие наших параметров `Amplitude`/`Behavior`/`Trigger`
-  спеке `endPosition`/`strength`. Можно проверить варьируя их по
-  одному в test-моде и наблюдая что меняется на ощупь.
-- **Cross-platform / cross-transport валидация feedback байт layout —
-  ЗАВЕРШЕНА** (2026-04-15). Все 6 комбинаций (3 OS × 2 transports)
-  показали идентичное поведение:
+- The exact `r2` value at the moment of the physical click (the start_zone point).
+  Now that the `act` bit works it can be done automatically: record r2
+  at the moment of the `act: 1→0` transition with a rising r2.
+- Whether there's a motor engagement delay after `mode=AIM_GUN`. Plan:
+  a hardware delay test (see `weapon_haptic_and_adaptive_trigger.md`,
+  not done yet, possibly overlaps with the rate-limit fact above).
+- The real mapping of our parameters `Amplitude`/`Behavior`/`Trigger`
+  to the spec's `endPosition`/`strength`. Can be checked by varying them
+  one at a time in test mode and observing what changes to the touch.
+- **Cross-platform / cross-transport validation of the feedback byte layout —
+  DONE** (2026-04-15). All 6 combinations (3 OS × 2 transports)
+  showed identical behavior:
   - ✅ DualSense BT + Windows 11 Pro
   - ✅ DualSense USB + Windows 11 Pro
   - ✅ DualSense BT + macOS
   - ✅ DualSense USB + macOS
   - ✅ DualSense BT + Steam Deck (Linux)
   - ✅ DualSense USB + Steam Deck (Linux)
-  Оффсеты `41/42` и layout `bit 4 = act, bits 0-3 = state` —
-  универсальные. Патч готов к PR в апстрим.
+  The offsets `41/42` and the layout `bit 4 = act, bits 0-3 = state` are
+  universal. The patch is ready for a PR upstream.

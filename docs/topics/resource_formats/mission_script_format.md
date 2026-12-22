@@ -1,12 +1,12 @@
-# Формат Mission Script (.sty) — Urban Chaos
+# Mission Script format (.sty) — Urban Chaos
 
-**Файл:** `data/urban.sty` (английская версия)
-Для других языков: `data/<Language>.sty` (French.sty, Deutsch.sty, Italian.sty, spanish.sty)
-Максимальный размер: 20KB (лимит буфера `loaded_in_script[SCRIPT_MEMORY]`)
+**File:** `data/urban.sty` (English version)
+For other languages: `data/<Language>.sty` (French.sty, Deutsch.sty, Italian.sty, spanish.sty)
+Maximum size: 20KB (the limit of the `loaded_in_script[SCRIPT_MEMORY]` buffer)
 
 ---
 
-## Общая структура
+## Overall structure
 
 ```
 // Comment lines (ignored)
@@ -24,72 +24,72 @@
 ...
 ```
 
-Файл читается текстово (`"rt"`), построчно через `LoadStringScript()`.
-Строки разделены `\n` (10); CRLF — оба символа присутствуют, trailing CR=13 в briefing обрезается.
+The file is read as text (`"rt"`), line by line via `LoadStringScript()`.
+Lines are separated by `\n` (10); with CRLF both characters are present, and the trailing CR=13 in the briefing is trimmed.
 
 ---
 
-## Секция миссий (Version 4 — текущая)
+## Mission section (Version 4 — current)
 
-Каждая строка — одна миссия. Разделитель: ` : ` (пробел-двоеточие-пробел).
+Each line is one mission. Separator: ` : ` (space-colon-space).
 
 ```
 ObjID : GroupID : ParentID : ParentIsGroup : Type : Flags : District : Filename : Title : Briefing
 ```
 
-### Поля
+### Fields
 
-| Поле | Тип | Описание |
+| Field | Type | Description |
 |------|-----|----------|
-| `ObjID` | int | Уникальный ID миссии; индекс в `mission_hierarchy[]` (0-based) |
-| `GroupID` | int | Группа для совместных условий разблокировки (сейчас не используется?) |
-| `ParentID` | int | ObjID родительской миссии — должна быть завершена для разблокировки |
-| `ParentIsGroup` | int | 0=Parent это ObjID; 1=Parent это GroupID |
-| `Type` | int | Тип миссии (1=обычная; другие значения не исследованы) |
-| `Flags` | int | Флаги (в текущих данных всегда 0) |
-| `District` | int | Номер района (0-based); ObjID 0→25 для 27 районов |
-| `Filename` | str | Имя .ucm файла (без пути, с расширением) |
-| `Title` | str | Название миссии (до `:`) |
-| `Briefing` | str | Текст задания (до конца строки); `@` → `\r` (перенос строки) |
+| `ObjID` | int | Unique mission ID; index into `mission_hierarchy[]` (0-based) |
+| `GroupID` | int | Group for shared unlock conditions (currently unused?) |
+| `ParentID` | int | ObjID of the parent mission — must be completed to unlock |
+| `ParentIsGroup` | int | 0=Parent is an ObjID; 1=Parent is a GroupID |
+| `Type` | int | Mission type (1=normal; other values not investigated) |
+| `Flags` | int | Flags (always 0 in the current data) |
+| `District` | int | District number (0-based); ObjID 0→25 for 27 districts |
+| `Filename` | str | Name of the .ucm file (no path, with extension) |
+| `Title` | str | Mission title (up to `:`) |
+| `Briefing` | str | Briefing text (to the end of the line); `@` → `\r` (line break) |
 
-**Пример строки (Version 4):**
+**Example line (Version 4):**
 ```
 6 : 0 : 3 : 0 : 1 : 0 : 4 : police1.ucm : RTA : Okay Stern, I guess you're ready...
 ```
 
 ---
 
-## Исторические версии формата
+## Historical format versions
 
-Парсер (`FRONTEND_ParseMissionData`) поддерживает несколько версий:
+The parser (`FRONTEND_ParseMissionData`) supports several versions:
 
-| Версия | Формат | Отличие от v4 |
+| Version | Format | Difference from v4 |
 |--------|--------|---------------|
-| `default` | `ObjID:GroupID:ParentID:ParentIsGroup:Type:fn:title:brief` | нет Flags, нет District |
-| `v2` | `ObjID:GroupID:ParentID:ParentIsGroup:Type:fn:*n:*n:title:brief` | нет Flags/District; два пропущенных числа (`*n:*n`) |
-| `v3` | `ObjID:GroupID:ParentID:ParentIsGroup:Type:District:fn:title:brief` | нет Flags |
-| `v4` | полный формат с Flags и District | текущий |
+| `default` | `ObjID:GroupID:ParentID:ParentIsGroup:Type:fn:title:brief` | no Flags, no District |
+| `v2` | `ObjID:GroupID:ParentID:ParentIsGroup:Type:fn:*n:*n:title:brief` | no Flags/District; two skipped numbers (`*n:*n`) |
+| `v3` | `ObjID:GroupID:ParentID:ParentIsGroup:Type:District:fn:title:brief` | no Flags |
+| `v4` | full format with Flags and District | current |
 
-Версия читается из строки `// Version N` в заголовке файла.
-Строки комментариев (начинающиеся с `//`) при парсинге проверяются на `strstr(text,"Version")`.
+The version is read from the `// Version N` line in the file header.
+Comment lines (starting with `//`) are checked for `strstr(text,"Version")` during parsing.
 
 ---
 
-## Секция [districts]
+## [districts] section
 
-После строки `[districts]` следует список районов. Индекс = номер в списке (0-based).
+After the `[districts]` line comes the list of districts. Index = position in the list (0-based).
 
 ```
 [districts]
-=0,0                       // район 0 — нет имени, нет позиции на карте
-=0,0                       // район 1 — аналогично
-Baseball Ground=420,163    // район 2 — название и координаты (X,Y) на карте
+=0,0                       // district 0 — no name, no position on the map
+=0,0                       // district 1 — same
+Baseball Ground=420,163    // district 2 — name and coordinates (X,Y) on the map
 ```
 
-**Формат:** `Name=X,Y` или `=0,0` (безымянный).
-Координаты — пиксельные координаты точки на карте выбора районов (640×480).
+**Format:** `Name=X,Y` or `=0,0` (unnamed).
+Coordinates are the pixel coordinates of the point on the district selection map (640×480).
 
-### Полный список районов из urban.sty
+### Full list of districts from urban.sty
 
 ```
  0: =0,0
@@ -124,15 +124,15 @@ Baseball Ground=420,163    // район 2 — название и коорди�
 
 ---
 
-## suggest_order[] — рекомендуемый порядок прохождения
+## suggest_order[] — the recommended play order
 
-**Захардкожен** в `frontend.cpp` (строки 224-267), не читается из файла.
-Массив указателей на строки (имена .ucm), заканчивается sentinel-строкой `"!"`.
-Используется в `FRONTEND_MissionHierarchy()` для выбора текущей рекомендованной миссии.
+**Hard-coded** in `frontend.cpp` (lines 224-267), not read from the file.
+An array of string pointers (.ucm names), terminated by the sentinel string `"!"`.
+Used in `FRONTEND_MissionHierarchy()` to pick the current recommended mission.
 
 ```c
 CBYTE *suggest_order[] = {
-    "testdrive1a.ucm",  // 0 — первая рекомендованная
+    "testdrive1a.ucm",  // 0 — the first recommended one
     "FTutor1.ucm",
     "Assault1.ucm",
     "police1.ucm",
@@ -159,44 +159,44 @@ CBYTE *suggest_order[] = {
     "snow2.ucm",
     "Gordout1.ucm",
     "Baalrog3.ucm",
-    "Finale1.ucm",       // основной сюжет до сюда
+    "Finale1.ucm",       // main story up to here
 
-    "Gangorder1.ucm",    // бонусные/альтернативные
+    "Gangorder1.ucm",    // bonus/alternative
     "FreeCD1.ucm",
     "jung3.ucm",
 
-    "fight1.ucm",        // арены боя
+    "fight1.ucm",        // fight arenas
     "fight2.ucm",
     "testdrive2.ucm",
     "testdrive3.ucm",
 
-    "Album1.ucm",        // скрытая
+    "Album1.ucm",        // hidden
 
     "!"                  // sentinel
 };
 ```
 
-**Алгоритм выбора:** для каждой доступной (flag&4) незавершённой (!(flag&2)) миссии находится минимальный индекс в `suggest_order[]`. Эта миссия становится `district_flash`/`selected`.
-⚠️ Миссии не в списке (`suggest_order[order][0]=='!'` до нахождения) пропускаются при автовыборе.
+**Selection algorithm:** for each available (flag&4) uncompleted (!(flag&2)) mission, the minimum index in `suggest_order[]` is found. That mission becomes `district_flash`/`selected`.
+⚠️ Missions not in the list (`suggest_order[order][0]=='!'` reached before finding it) are skipped by the auto-selection.
 
 ---
 
-## Загрузка и использование
+## Loading and use
 
 ```c
-// Формирование имени файла (frontend.cpp ~4180)
+// Building the file name (frontend.cpp ~4180)
 strcpy(MISSION_SCRIPT, "data\\");
-strcat(MISSION_SCRIPT, lang);   // "urban" для английского, иначе язык из XLAT
+strcat(MISSION_SCRIPT, lang);   // "urban" for English, otherwise the language from XLAT
 strcat(MISSION_SCRIPT, ".sty");
 
-// Кэширование в память (один раз при запуске)
-CacheScriptInMemory(MISSION_SCRIPT);  // читает всё в loaded_in_script[20KB]
+// Caching in memory (once at startup)
+CacheScriptInMemory(MISSION_SCRIPT);  // reads everything into loaded_in_script[20KB]
 
-// Повторные чтения — из памяти (LoadStringScript)
+// Repeated reads — from memory (LoadStringScript)
 FileOpenScript();               // loaded_in_script_read_upto = loaded_in_script
-LoadStringScript(buf);          // читает до \n, NULL-terminates
+LoadStringScript(buf);          // reads up to \n, NULL-terminates
 FileCloseScript();              // loaded_in_script_read_upto = NULL
 ```
 
-**Демо-версия:** `demo1.sty` — отдельный файл с одной/несколькими миссиями.
-**Закомментированная строка:** был вариант `data\urban.sty` захардкоженным — заменён на динамический.
+**Demo version:** `demo1.sty` — a separate file with one or a few missions.
+**Commented-out line:** there was a variant with `data\urban.sty` hard-coded — replaced by the dynamic one.
