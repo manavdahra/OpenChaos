@@ -1,6 +1,6 @@
 # 2 — Translate the living docs to English
 
-- Status: 🟡 done, awaiting confirmation
+- Status: ✅ closed 2026-12-22
 - Area: project
 - Tags: feature
 - Created: 2026-10-27

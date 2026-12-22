@@ -112,11 +112,6 @@
 
 
 
-2 project 🟢 Translate the living docs to English
-
-
-
-
 90 release 🟢 Release 1.0.3 (fixes already in main)
 91 release 🟢 Installers on all platforms (auto-detect the original's folder)
 92 release 🔵 Distribution via Steam (own app or official beta branch)
