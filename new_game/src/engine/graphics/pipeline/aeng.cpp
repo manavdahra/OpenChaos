@@ -3135,8 +3135,8 @@ void AENG_draw_city()
                                         //     foot height → reflection grew downward from
                                         //     the foot, floating above the actual water
                                         //     (visible bug: reflection detached from puddle,
-                                        //     see active known_issues "Отражение упавшего
-                                        //     рядом с лужей NPC «сочится»"). min picks
+                                        //     see active known_issues "The reflection of an NPC
+                                        //     lying next to a puddle 'oozes'"). min picks
                                         //     water Y here → reflection anchors to water.
                                         //   * Character STANDING IN the puddle: puddle.y is
                                         //     `terrain + ~8` (see PUDDLE_create_do line 193)
@@ -4703,7 +4703,7 @@ void AENG_draw_city()
 
     BreakTime("Drawn things");
     // fx split into 3 sibling phases for attribution (see render_batching_plan.md
-    // Этап 3): the catch-all rest, the dirt subsystem (flying leaves/debris —
+    // Stage 3): the catch-all rest, the dirt subsystem (flying leaves/debris —
     // suspected CPU hot spot), and the final POLY_frame_draw that flushes
     // every deferred polygon accumulated this frame (not just from fx —
     // also things/world that went through POLY_add_*). Underscore (not dot)

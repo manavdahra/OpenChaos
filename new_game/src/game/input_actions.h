@@ -303,7 +303,7 @@ SLONG continue_blocking(Thing* p_person);
 // Select+L1+L2+DPad combo (input_actions.cpp::get_hardware_input) AND by the
 // keyboard F9-console commands (game_tick.cpp::parse_console). Each function
 // performs the same gameplay effect AND prints the corresponding on-screen
-// message — see GAMEPLAY_CHANGES.md "Геймпад-читы" for the message text and
+// message — see GAMEPLAY_CHANGES.md (the gamepad cheats part) for the message text and
 // archive/new_game_devlog/input_system/keyboard_mouse_layout.md for the keyboard
 // command names (bloodofkings / shieldofsteel / weneedguns / losttrack).
 void cheat_apply_immortal_toggle();

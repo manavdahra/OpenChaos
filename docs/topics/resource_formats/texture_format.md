@@ -1,155 +1,155 @@
-# Формат текстур — Urban Chaos
+# Texture format — Urban Chaos
 
-**Расположение:** `original_game/fallen/Debug/Textures/`, `original_game/fallen/Debug/clumps/`
-**Функции загрузки:** `fallen/DDEngine/Source/texture.cpp`, `fallen/DDLibrary/D3DTexture.cpp`
-**Заголовки:** `fallen/DDEngine/Headers/texture.h`
+**Location:** `original_game/fallen/Debug/Textures/`, `original_game/fallen/Debug/clumps/`
+**Loading functions:** `fallen/DDEngine/Source/texture.cpp`, `fallen/DDLibrary/D3DTexture.cpp`
+**Headers:** `fallen/DDEngine/Headers/texture.h`
 
 ---
 
-## .TGA — основной формат текстур
+## .TGA — the main texture format
 
-**Стандарт:** Targa Image Format (TGA)
+**Standard:** Targa Image Format (TGA)
 
-### Характеристики
-| Параметр | Значение |
+### Characteristics
+| Parameter | Value |
 |----------|---------|
-| Цвет | 32-bit RGBA или 24-bit RGB |
-| Размеры | 512×512, 256×256, 128×128, 64×64, 32×32 пикселей (степени двойки) |
-| Мип-маппинг | Рассчитывается при загрузке, **не хранится** в файле |
-| Сжатие | Нет (несжатый TGA) |
+| Color | 32-bit RGBA or 24-bit RGB |
+| Sizes | 512×512, 256×256, 128×128, 64×64, 32×32 pixels (powers of two) |
+| Mipmapping | Computed on load, **not stored** in the file |
+| Compression | None (uncompressed TGA) |
 
-### Расположение
+### Location
 ```
 Debug/Textures/
-├── *.tga       — глобальные текстуры (персонажи, объекты, UI)
+├── *.tga       — global textures (characters, objects, UI)
 └── ...
 ```
 
 ---
 
-## .TXC — архивы текстур уровней (FileClump)
+## .TXC — level texture archives (FileClump)
 
-**Расположение:** `Debug/clumps/`
-**Именование:** `<level_name>.txc` (например `level1.txc` из имени `level1.iam`)
-**Реализация:** `DDLibrary/Source/FileClump.cpp`, `DDLibrary/Source/Tga.cpp`
+**Location:** `Debug/clumps/`
+**Naming:** `<level_name>.txc` (e.g. `level1.txc` from the name `level1.iam`)
+**Implementation:** `DDLibrary/Source/FileClump.cpp`, `DDLibrary/Source/Tga.cpp`
 
-Бинарный архив текстур уровня — pre-baked из TGA файлов для быстрой загрузки. Создаётся при первом запуске (если `TEXTURE_create_clump=1`), затем используется как read-only.
+A binary archive of a level's textures — pre-baked from TGA files for fast loading. Created on the first run (if `TEXTURE_create_clump=1`), then used read-only.
 
-### Binary layout FileClump (.txc)
+### FileClump binary layout (.txc)
 
 ```
-[4 байта]  ULONG MaxID — число слотов (= TEXTURE_MAX_TEXTURES + 64*8 ≈ ~600+)
-[MaxID * sizeof(size_t)] Offsets[] — смещение каждого entry в файле (0 = пусто)
-[MaxID * sizeof(size_t)] Lengths[] — длина в байтах каждого entry (0 = пусто)
-[data blob] сжатые данные текстур по соответствующим смещениям
+[4 bytes]  ULONG MaxID — number of slots (= TEXTURE_MAX_TEXTURES + 64*8 ≈ ~600+)
+[MaxID * sizeof(size_t)] Offsets[] — offset of each entry in the file (0 = empty)
+[MaxID * sizeof(size_t)] Lengths[] — length in bytes of each entry (0 = empty)
+[data blob] compressed texture data at the corresponding offsets
 ```
 
-⚠️ **ПРОБЛЕМА:** `sizeof(size_t)` зависит от платформы (4 байта на 32-bit, 8 байт на 64-bit). Файлы созданные на 32-bit непортируемы для 64-bit парсинга.
+⚠️ **PROBLEM:** `sizeof(size_t)` depends on the platform (4 bytes on 32-bit, 8 bytes on 64-bit). Files created on 32-bit are not portable for 64-bit parsing.
 
-### Binary layout каждого entry (до/после WriteSquished)
+### Binary layout of each entry (before/after WriteSquished)
 
-**Без сжатия:** прямой массив UWORD:
+**Uncompressed:** a plain UWORD array:
 ```
-[2 байта] UWORD contains_alpha (0 или 1)
-[2 байта] UWORD width
-[2 байта] UWORD height
-[width * height * 2 байта] пиксели:
-  - contains_alpha=1: RGBA 4:4:4:4 в UWORD (биты 3..0=B, 7..4=G, 11..8=R, 15..12=A)
-  - contains_alpha=0: RGB 5:6:5 в UWORD (биты 4..0=B, 10..5=G, 15..11=R)
-```
-
-**Со сжатием (WriteSquished):** палитра + битовое кодирование:
-```
-[2 байта] 0xFFFF — маркер сжатого формата
-[2 байта] contains_alpha
-[2 байта] width
-[2 байта] height
-[2 байта] UWORD total — число уникальных пикселей в палитре
-[total * 2 байта] palette[] — уникальные UWORD значения пикселей
-[bit-stream] индексы в палитру (bits=ceil(log2(total)) бит на пиксель, MSB first)
+[2 bytes] UWORD contains_alpha (0 or 1)
+[2 bytes] UWORD width
+[2 bytes] UWORD height
+[width * height * 2 bytes] pixels:
+  - contains_alpha=1: RGBA 4:4:4:4 in a UWORD (bits 3..0=B, 7..4=G, 11..8=R, 15..12=A)
+  - contains_alpha=0: RGB 5:6:5 in a UWORD (bits 4..0=B, 10..5=G, 15..11=R)
 ```
 
-Сжатие применяется только если оно уменьшает размер.
+**Compressed (WriteSquished):** palette + bit encoding:
+```
+[2 bytes] 0xFFFF — compressed format marker
+[2 bytes] contains_alpha
+[2 bytes] width
+[2 bytes] height
+[2 bytes] UWORD total — number of unique pixels in the palette
+[total * 2 bytes] palette[] — unique UWORD pixel values
+[bit-stream] palette indices (bits=ceil(log2(total)) bits per pixel, MSB first)
+```
 
-### Загрузка в игре
+Compression is applied only if it reduces the size.
+
+### Loading in the game
 
 - `TEXTURE_initialise_clumping()` → `OpenTGAClump(filename, maxid, readonly=true)`
-- `TGA_load(file, ..., id)` → если clump открыт: `TGA_read_compressed(id)` → `ReadSquished(id)` → расшифровка → возврат RGBA пикселей
-- `IndividualTextures=false` → читать из clump; `true` → читать отдельные TGA файлы (editor/debug режим)
+- `TGA_load(file, ..., id)` → if the clump is open: `TGA_read_compressed(id)` → `ReadSquished(id)` → decoding → returns RGBA pixels
+- `IndividualTextures=false` → read from the clump; `true` → read individual TGA files (editor/debug mode)
 
 
 ---
 
-## .TMA — таблицы тайловых текстур (style.tma / instyle.tma)
+## .TMA — tile texture tables (style.tma / instyle.tma)
 
-**Расположение:** `Debug/Textures/world*/`
-**Функции загрузки:** `fallen/Source/io.cpp` — `load_texture_styles()`, `load_texture_instyles()`
+**Location:** `Debug/Textures/world*/`
+**Loading functions:** `fallen/Source/io.cpp` — `load_texture_styles()`, `load_texture_instyles()`
 
-Не .txc! Это отдельный формат — таблица соответствия стиль→текстура для тайлов зданий и города.
+Not .txc! This is a separate format — a style→texture mapping table for building and city tiles.
 
-### style.tma — таблица городских тайлов
+### style.tma — city tile table
 
-200 стилей тайлов × 5 слотов = UV/Page данные для поверхностей зданий.
+200 tile styles × 5 slots = UV/Page data for building surfaces.
 
-**Binary layout (save_type >= 5 — актуальный формат):**
+**Binary layout (save_type >= 5 — the current format):**
 ```
-[4 байта] SLONG save_type
-// if save_type 2..3: TXextrainfo block — пропускается через seek
-[2 байта] UWORD = 200  (число стилей)
-[2 байта] UWORD = 5    (слотов на стиль)
-[200 * 5 * 4 байта] textures_xy[200][5] — TXTY:
+[4 bytes] SLONG save_type
+// if save_type 2..3: TXextrainfo block — skipped with a seek
+[2 bytes] UWORD = 200  (number of styles)
+[2 bytes] UWORD = 5    (slots per style)
+[200 * 5 * 4 bytes] textures_xy[200][5] — TXTY:
   struct TXTY { UBYTE Page; UBYTE Tx; UBYTE Ty; UBYTE Flip; }
-  Page = индекс текстурного атласа (страницы)
-  Tx/Ty = координаты тайла внутри страницы
-  Flip = флаги поворота/зеркала текстуры
-[2 байта] UWORD = 200
-[2 байта] UWORD = 21   (длина имени стиля в символах)
-[200 * 21 байт] texture_style_names[200][21] — имена (только редактор; в-игре пропускается seek)
-[2 байта] UWORD = 200
-[2 байта] UWORD = 5    (слотов на стиль)
-[200 * 5 * 1 байт] textures_flags[200][5] — тип полигона:
+  Page = texture atlas (page) index
+  Tx/Ty = tile coordinates within the page
+  Flip = texture rotation/mirror flags
+[2 bytes] UWORD = 200
+[2 bytes] UWORD = 21   (style name length in characters)
+[200 * 21 bytes] texture_style_names[200][21] — names (editor only; skipped with a seek in the game)
+[2 bytes] UWORD = 200
+[2 bytes] UWORD = 5    (slots per style)
+[200 * 5 * 1 byte] textures_flags[200][5] — polygon type:
   POLY_GT = Gouraud+Textured, POLY_FT = Flat+Textured
 ```
 
-**Слоты (5 на стиль):**
-Соответствуют 5 поверхностям городского тайла (крыша, стены по 4 сторонам или похожее).
+**Slots (5 per style):**
+Correspond to the 5 surfaces of a city tile (roof, walls on 4 sides, or similar).
 
-### instyle.tma — таблица интерьерных текстур
+### instyle.tma — interior texture table
 
 ```
-[4 байта] SLONG save_type
-[2 байта] UWORD count_x
-[2 байта] UWORD count_y
-[count_x * count_y * 1 байт] inside_tex[count_x][count_y] — индексы стилей интерьера
-[2 байта] UWORD name_x
-[2 байта] UWORD name_y
-[name_x * name_y байт] inside_names[][] — текстовые имена (только редактор)
+[4 bytes] SLONG save_type
+[2 bytes] UWORD count_x
+[2 bytes] UWORD count_y
+[count_x * count_y * 1 byte] inside_tex[count_x][count_y] — interior style indices
+[2 bytes] UWORD name_x
+[2 bytes] UWORD name_y
+[name_x * name_y bytes] inside_names[][] — text names (editor only)
 ```
 
-### Как используются
+### How they are used
 
-Оба .tma файла нужно парсить для правильного отображения городских тайлов.
-TXTY хранит **индексы тайлов** (Page, Tx, Ty, Flip — всё UBYTE), не UV-координаты. Финальные UV вычисляются в рантайме из индексов тайла и размера страницы.
-DXTXTY (DirectX версия) хранит только Page (UWORD) и Flip (UWORD) — без Tx/Ty.
+Both .tma files must be parsed to display city tiles correctly.
+TXTY stores **tile indices** (Page, Tx, Ty, Flip — all UBYTE), not UV coordinates. The final UVs are computed at runtime from the tile indices and the page size.
+DXTXTY (the DirectX version) stores only Page (UWORD) and Flip (UWORD) — without Tx/Ty.
 
 ---
 
-## Структура текстурных страниц (page layout)
+## Texture page structure (page layout)
 
-**`TEXTURE_MAX_TEXTURES = 22*64 + 160 = 1568`** — всего слотов страниц.
+**`TEXTURE_MAX_TEXTURES = 22*64 + 160 = 1568`** — total page slots.
 
-| Диапазон | Кол-во | Назначение |
+| Range | Count | Purpose |
 |----------|--------|-----------|
-| 0..255 (4×64) | 256 | World текстуры (world0..world3) |
-| 256..511 (4×64) | 256 | Shared текстуры |
-| 512..575 (1×64) | 64 | Interior текстуры |
-| 576..703 (2×64) | 128 | People текстуры |
-| 704..1151 (7×64) | 448 | Prims/static mesh текстуры |
-| 1152..1407 (4×64) | 256 | People2 текстуры |
-| 1408..1567 (160) | 160 | Спецэффекты (снег, взрывы, лица, туман) |
-| 1568..1759 (+192) | 192 | Crinkle/normal-map данные для world страниц |
+| 0..255 (4×64) | 256 | World textures (world0..world3) |
+| 256..511 (4×64) | 256 | Shared textures |
+| 512..575 (1×64) | 64 | Interior textures |
+| 576..703 (2×64) | 128 | People textures |
+| 704..1151 (7×64) | 448 | Prims/static mesh textures |
+| 1152..1407 (4×64) | 256 | People2 textures |
+| 1408..1567 (160) | 160 | Special effects (snow, explosions, faces, fog) |
+| 1568..1759 (+192) | 192 | Crinkle/normal-map data for world pages |
 
-**Директории текстур:**
+**Texture directories:**
 ```
 textures/world0/    — tex000.tga, tex000hi.tga, tex000to.tga, sex000hi.sex (crinkle)
 textures/shared/
@@ -160,44 +160,43 @@ textures/people2/
 clumps/             — level1.txc, level2.txc, ...
 ```
 
-**Разрешение** — 3 варианта (движок пробует по убыванию качества):
+**Resolution** — 3 variants (the engine tries them in decreasing quality):
 1. `tex%03dto.tga` — 128×128 (super-res)
-2. `tex%03dhi.tga` — 64×64 (hi-res, предпочтительно на PC)
-3. `tex%03d.tga` — 32×32 (низкое)
+2. `tex%03dhi.tga` — 64×64 (hi-res, preferred on PC)
+3. `tex%03d.tga` — 32×32 (low)
 
-**Crinkle данные** (`TEXTURE_crinkle[page]`):
-- Хранятся отдельно при ID = `TEXTURE_MAX_TEXTURES + page`
-- Загружаются через `CRINKLE_load()` из `.sex` файлов
-- Normal-map эффект (bump текстуры для city tiles)
+**Crinkle data** (`TEXTURE_crinkle[page]`):
+- Stored separately at ID = `TEXTURE_MAX_TEXTURES + page`
+- Loaded via `CRINKLE_load()` from `.sex` files
+- Normal-map effect (bump textures for city tiles)
 
-**2-pass страницы** (`POLY_PAGE_FLAG_2PASS`):
-- Страница N рисуется в 2 прохода
-- Проход 1: страница N (цвет)
-- Проход 2: страница N+1 (illumination/glow маска)
+**2-pass pages** (`POLY_PAGE_FLAG_2PASS`):
+- Page N is drawn in 2 passes
+- Pass 1: page N (color)
+- Pass 2: page N+1 (illumination/glow mask)
 
 ---
 
-## Наборы текстур (texture_set)
+## Texture sets (texture_set)
 
 ```c
 // texture.cpp
-TEXTURE_choose_set(SLONG texture_set)   // выбирает набор по ID (0–21)
+TEXTURE_choose_set(SLONG texture_set)   // picks a set by ID (0–21)
 ```
 
-- 22 набора (0–21), каждый определяет визуальный стиль уровня
-- Разные наборы: городской асфальт, снег, лес, промзона, порт и т.д.
-- `texture_set` загружается из файла карты (поле save_type >= 20)
+- 22 sets (0–21), each defines the visual style of a level
+- Different sets: city asphalt, snow, forest, industrial zone, port, etc.
+- `texture_set` is loaded from the map file (field present when save_type >= 20)
 
 ---
 
-## Загрузка в D3D (оригинал)
+## Loading in D3D (original)
 
 ```c
-// D3DTexture.cpp — загрузка и управление текстурами в DirectX
-// TEX_EMBED флаг (активен в Release и Debug) — встраивание текстур
+// D3DTexture.cpp — loading and managing textures in DirectX
+// TEX_EMBED flag (active in Release and Debug) — embedding textures
 ```
 
-- Текстуры создаются как D3D Texture объекты
-- Мип-маппинг генерируется на CPU при загрузке
-- `TEX_EMBED` — текстуры встроены в память (не перезагружаются с диска)
-
+- Textures are created as D3D Texture objects
+- Mipmapping is generated on the CPU at load time
+- `TEX_EMBED` — textures are embedded in memory (not reloaded from disk)

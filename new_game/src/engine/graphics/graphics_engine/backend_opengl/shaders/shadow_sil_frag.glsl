@@ -11,7 +11,7 @@
 // i.e. a fully-covered interior texel was ~127/255, never full black.
 // We emit that same max interior density so the shadow darkness matches
 // the original ~1:1. Edge anti-aliasing of the software rasteriser is
-// intentionally NOT reproduced (plan 1E: "похоже", not byte-exact; the
+// intentionally NOT reproduced (plan 1E: "looks alike", not byte-exact; the
 // blob is projected onto the ground and distance-faded anyway).
 
 // = 127/255: original max shadow density (coverage 255 >> 1 = 127).

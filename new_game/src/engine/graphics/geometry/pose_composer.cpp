@@ -170,7 +170,7 @@ bool compose_full_skeletal_pose(Thing* p_thing, ComposedSkeletalPose* out)
             // Bone rotation slerp. Mirrors figure_morph_matrix() (figure.cpp:1747).
             // Cross-anim blend branch in figure_morph_matrix is intentionally
             // NOT mirrored — that's a hack the world-pose snapshot replaces
-            // (per world_pose_snapshot_plan.md "Что вырезаем"). The composer
+            // (per world_pose_snapshot_plan.md "What we cut"). The composer
             // produces the canonical post-physics pose; render-side smoothing
             // happens by lerping prev/curr composed poses in Phase 3.
             CMatrix33 cm1, cm2;

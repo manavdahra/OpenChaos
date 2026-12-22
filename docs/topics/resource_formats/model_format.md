@@ -1,213 +1,214 @@
-# Форматы 3D моделей — Urban Chaos
+# 3D model formats — Urban Chaos
 
-**Расположение:** `original_game/fallen/Debug/Meshes/`
-**Ключевые файлы загрузки:** `fallen/Source/io.cpp`, `fallen/DDEngine/Source/mesh.cpp`
+**Location:** `original_game/fallen/Debug/Meshes/`
+**Key loading files:** `fallen/Source/io.cpp`, `fallen/DDEngine/Source/mesh.cpp`
 
 ---
 
-## .SEX — исходный текстовый формат
+## .SEX — source text format
 
-ASCII текст, экспорт из 3DS MAX. Используется в редакторе, не в игре напрямую.
+ASCII text, exported from 3DS MAX. Used in the editor, not in the game directly.
 
 ```
-# комментарий
+# comment
 Version: 3.14
 
 Triangle mesh: {MeshName}
     Pivot: (x, y, z)
-    Matrix: (m00, m01, m02, m10, m11, m12, m20, m21, m22)   — матрица 3×3
+    Matrix: (m00, m01, m02, m10, m11, m12, m20, m21, m22)   — 3×3 matrix
     Material: DiffuseRGB (r,g,b), shininess 0.25, ...
     Vertex: (x, y, z)
     Texture Vertex: (u, v)
-    Face: v1, v2, v3 [, v4]   — треугольник или квадрат
+    Face: v1, v2, v3 [, v4]   — triangle or quad
 ```
 
-В игре не используется — только исходник для компилятора моделей.
+Not used in the game — only a source for the model compiler.
 
 ---
 
-## .IMP — скомпилированный бинарный формат
+## .IMP — compiled binary format
 
-**Функция загрузки:** `io.cpp` (конкретная функция уточнить)
+**Loading function:** `io.cpp` (the exact function is still to be found)
 
 ```
-[4 байта]  SLONG version = 1
-[4 байта]  SLONG mesh_count            — количество сеток
+[4 bytes]  SLONG version = 1
+[4 bytes]  SLONG mesh_count            — number of meshes
 
-Для каждой сетки:
-  [C-строка]  name                     — имя сетки (нулл-терминированная)
+For each mesh:
+  [C string]  name                     — mesh name (null-terminated)
 
-  Для каждого материала:
-    [2 байта]  UWORD vertex_count
-    [2 байта]  UWORD face_count
-    [6 байт]   UWORD index_start, index_end, index3   — диапазоны индексов
-    [float×6]  AABB bounding box (min/max по X,Y,Z)
-    [float×3]  Diffuse RGB (значения 0.0–0.5)
+  For each material:
+    [2 bytes]  UWORD vertex_count
+    [2 bytes]  UWORD face_count
+    [6 bytes]  UWORD index_start, index_end, index3   — index ranges
+    [float×6]  AABB bounding box (min/max over X,Y,Z)
+    [float×3]  Diffuse RGB (values 0.0–0.5)
     [float]    shininess
-    [float]    shinstr                  — strength блика
-    [1 байт]   UBYTE flags             — single-sided, filtered alpha и т.д.
-    [64 байта] char diffuse_texture[]  — путь к текстуре diffuse
-    [64 байта] char bump_map[]         — путь к bump map
+    [float]    shinstr                  — specular strength
+    [1 byte]   UBYTE flags             — single-sided, filtered alpha, etc.
+    [64 bytes] char diffuse_texture[]  — path to the diffuse texture
+    [64 bytes] char bump_map[]         — path to the bump map
 
-  Вершины:
+  Vertices:
     struct Vertex { float x, y, z; float u, v; };
 
-  Грани:
-    UWORD indices[]                    — индексированные треугольники
+  Faces:
+    UWORD indices[]                    — indexed triangles
 ```
 
 ---
 
-## .MOJ — скомпилированные иерархические объекты (multi-prim)
+## .MOJ — compiled hierarchical objects (multi-prim)
 
-**Функция загрузки:** `io.cpp::load_a_multi_prim()`
+**Loading function:** `io.cpp::load_a_multi_prim()`
 
-Основной рабочий формат движка. Содержит иерархические объекты — машины, персонажи, элементы окружения. Prim = отдельный примитив (меш с материалом).
+The engine's main working format. Contains hierarchical objects — cars, characters, environment elements. Prim = a separate primitive (a mesh with a material).
 
-### Ключевые структуры
+### Key structures
 
 ```c
-struct PrimPoint {         // вершина — 6 байт (SWORD, не SLONG!)
-    SWORD X, Y, Z;         // 2 байта каждый — локальные координаты
+struct PrimPoint {         // vertex — 6 bytes (SWORD, not SLONG!)
+    SWORD X, Y, Z;         // 2 bytes each — local coordinates
 };
-// ВАЖНО: SWORD (int16), не SLONG (int32)!
+// IMPORTANT: SWORD (int16), not SLONG (int32)!
 
-struct PrimFace3 {         // треугольный полигон
-    UWORD Points[3];       // индексы вершин
-    UWORD material;        // индекс материала/текстуры
+struct PrimFace3 {         // triangle polygon
+    UWORD Points[3];       // vertex indices
+    UWORD material;        // material/texture index
 };
 
-struct PrimFace4 {         // четырёхугольный полигон
-    UWORD Points[4];       // индексы вершин
-    UWORD texture;         // индекс текстуры
-    UWORD flags;           // double-sided, transparent и т.д.
+struct PrimFace4 {         // quad polygon
+    UWORD Points[4];       // vertex indices
+    UWORD texture;         // texture index
+    UWORD flags;           // double-sided, transparent, etc.
 };
 ```
 
-### Иерархия объектов
+### Object hierarchy
 
-.MOJ файл содержит дерево примитивов с трансформациями (матрицы смещения/поворота).
-Используется для:
-- Автомобилей (кузов + колёса — отдельные примы, связанные иерархически)
-- Персонажей (сегменты тела для vertex morphing анимации)
-- Элементов окружения (составные объекты)
+A .MOJ file contains a tree of primitives with transforms (offset/rotation matrices).
+Used for:
+- Cars (body + wheels — separate prims linked hierarchically)
+- Characters (body segments for vertex morphing animation)
+- Environment elements (composite objects)
 
 ---
 
-## .TXC — архивы текстур уровней
+## .TXC — level texture archives
 
-**Расположение:** `original_game/fallen/Debug/clumps/`
+**Location:** `original_game/fallen/Debug/clumps/`
 
-Бинарный архив текстур, специфичных для конкретного уровня (не глобальных).
-TGA → внутренний формат при пакете.
-Заголовок: начинается с 4-байтного значения (вероятно количество текстур или размер).
+A binary archive of textures specific to a particular level (not global ones).
+TGA → internal format when packed.
+Header: starts with a 4-byte value (probably the texture count or the size).
 
-Полная структура требует дополнительного анализа.
+The full structure needs further analysis.
 
 ---
 
-## .PRM — статические примы мира
+## .PRM — static world prims
 
-**Расположение:** `server/prims/nprim###.prm` (новый формат) или `server/prims/prim###.prm` (старый)
-**Функция загрузки:** `io.cpp::load_prim_object(prim)`
-**Количество типов:** 1–265 (индексы в prim_objects[])
+**Location:** `server/prims/nprim###.prm` (new format) or `server/prims/prim###.prm` (old)
+**Loading function:** `io.cpp::load_prim_object(prim)`
+**Number of types:** 1–265 (indices into prim_objects[])
 
-Прим = статический 3D объект мира: фонарь, урна, знак, бочка, забор, дерево и т.д.
+A prim = a static 3D world object: lamp, bin, sign, barrel, fence, tree, etc.
 
-### .PRM бинарный формат (новый, nprim###.prm)
+### .PRM binary format (new, nprim###.prm)
 
 ```
-[2 байта]  UWORD save_type             — версия (PRIM_START_SAVE_TYPE=5793 + offset)
-[32 байта] char  name[]                — имя объекта (null-padded)
-[sizeof(PrimObject)] PrimObject        — заголовок: диапазоны индексов
+[2 bytes]  UWORD save_type             — version (PRIM_START_SAVE_TYPE=5793 + offset)
+[32 bytes] char  name[]                — object name (null-padded)
+[sizeof(PrimObject)] PrimObject        — header: index ranges
 
-[num_points * sizeof(PrimPoint)] PrimPoint[]    — вершины
-[num_faces3 * sizeof(PrimFace3)] PrimFace3[]    — треугольные полигоны
-[num_faces4 * sizeof(PrimFace4)] PrimFace4[]    — квадратные полигоны
+[num_points * sizeof(PrimPoint)] PrimPoint[]    — vertices
+[num_faces3 * sizeof(PrimFace3)] PrimFace3[]    — triangle polygons
+[num_faces4 * sizeof(PrimFace4)] PrimFace4[]    — quad polygons
 ```
 
-### Структура PrimObject (16 байт)
+### PrimObject structure (16 bytes)
 
 ```c
 // fallen/Editor/Headers/Prim.h
 struct PrimObject {
-    UWORD StartPoint;   // первый индекс в prim_points[] (file-relative)
-    UWORD EndPoint;     // последний+1 → num_points = EndPoint - StartPoint
-    UWORD StartFace4;   // диапазон quads в prim_faces4[]
+    UWORD StartPoint;   // first index into prim_points[] (file-relative)
+    UWORD EndPoint;     // last+1 → num_points = EndPoint - StartPoint
+    UWORD StartFace4;   // range of quads in prim_faces4[]
     UWORD EndFace4;
-    SWORD StartFace3;   // диапазон tris в prim_faces3[]
+    SWORD StartFace3;   // range of tris in prim_faces3[]
     SWORD EndFace3;
-    UBYTE coltype;      // тип коллизии
-    UBYTE damage;       // как пострадает при ударе
-    UBYTE shadowtype;   // тип тени
-    UBYTE flag;         // доп. флаги
+    UBYTE coltype;      // collision type
+    UBYTE damage;       // how it reacts to being hit
+    UBYTE shadowtype;   // shadow type
+    UBYTE flag;         // extra flags
 };
-// sizeof = UWORD×4(8б) + SWORD×2(4б) + UBYTE×4(4б) = 16 байт
-// Внимание: SWORD StartFace3/EndFace3 (знаковые — отрицательные = нет треугольников)
+// sizeof = UWORD×4(8b) + SWORD×2(4b) + UBYTE×4(4b) = 16 bytes
+// Note: SWORD StartFace3/EndFace3 (signed — negative = no triangles)
 ```
 
-После загрузки: индексы Points[j] в face-структурах смещаются от file-relative
-до global-array offset: `Points[j] += next_prim_point - po->StartPoint`.
+After loading: the Points[j] indices in the face structures are shifted from file-relative
+to the global-array offset: `Points[j] += next_prim_point - po->StartPoint`.
 
-### Структура PrimPoint (6 байт)
+### PrimPoint structure (6 bytes)
 
 ```c
 struct PrimPoint {
-    SWORD X, Y, Z;   // SWORD (int16)! НЕ SLONG (int32)!
+    SWORD X, Y, Z;   // SWORD (int16)! NOT SLONG (int32)!
 };
-// Старый формат (OldPrimPoint): SLONG X,Y,Z = 12 байт — определяется по save_type
+// Old format (OldPrimPoint): SLONG X,Y,Z = 12 bytes — determined by save_type
 ```
 
-**Критично:** при save_type == PRIM_START_SAVE_TYPE+1 → SWORD (6 байт),
-иначе → OldPrimPoint (SLONG, 12 байт). Все Steam ресурсы используют новый формат.
+**Critical:** with save_type == PRIM_START_SAVE_TYPE+1 → SWORD (6 bytes),
+otherwise → OldPrimPoint (SLONG, 12 bytes). All Steam resources use the new format.
 
-### Структура PrimFace3 (PC, 28 байт)
+### PrimFace3 structure (PC, 28 bytes)
 
 ```c
 struct PrimFace3 {
-    UBYTE TexturePage;  // индекс текстурной страницы
-    UBYTE DrawFlags;    // флаги рендеринга
-    UWORD Points[3];    // индексы вершин (global, после fixup)
-    UBYTE UV[3][2];     // UV координаты (каждый 0-255)
-    SWORD Bright[3];    // яркость вершины (используется для людей)
-    SWORD ThingIndex;   // индекс Thing для walkable faces
+    UBYTE TexturePage;  // texture page index
+    UBYTE DrawFlags;    // render flags
+    UWORD Points[3];    // vertex indices (global, after fixup)
+    UBYTE UV[3][2];     // UV coordinates (each 0-255)
+    SWORD Bright[3];    // vertex brightness (used for people)
+    SWORD ThingIndex;   // Thing index for walkable faces
     UWORD Col2;         // (WALKABLE alias) walkable face index
     UWORD FaceFlags;    // FACE_FLAG_* (WALKABLE, ROOF, SHADOW, ENVMAP...)
-    UBYTE Type;         // тип поверхности
+    UBYTE Type;         // surface type
     SBYTE ID;
 };
-// sizeof = 1+1+6+6+6+2+2+2+1+1 = 28 байт
+// sizeof = 1+1+6+6+6+2+2+2+1+1 = 28 bytes
+```
 
-### Структура PrimFace4 (PC, 34 байта)
+### PrimFace4 structure (PC, 34 bytes)
 
 ```c
 struct PrimFace4 {
     UBYTE TexturePage;
     UBYTE DrawFlags;
-    UWORD Points[4];    // 4 индекса вершин
+    UWORD Points[4];    // 4 vertex indices
     UBYTE UV[4][2];
     union {
-        SWORD Bright[4];          // для людей
-        struct { UBYTE red, green, blue; } col;  // для зданий
+        SWORD Bright[4];          // for people
+        struct { UBYTE red, green, blue; } col;  // for buildings
     };
     SWORD ThingIndex;
     SWORD Col2;
-    UWORD FaceFlags;    // FACE_FLAG_WALKABLE (1<<6) = ходимая поверхность!
+    UWORD FaceFlags;    // FACE_FLAG_WALKABLE (1<<6) = walkable surface!
     UBYTE Type;
     SBYTE ID;
 };
-// sizeof = 1+1+8+8+8(union: max(SWORD×4=8, struct col=3)=8)+2+2+2+1+1 = 34 байта
+// sizeof = 1+1+8+8+8(union: max(SWORD×4=8, struct col=3)=8)+2+2+2+1+1 = 34 bytes
+```
 
-**FACE_FLAG_WALKABLE (1<<6)** — ключевой флаг: именно эти PrimFace4 образуют поверхности для
-навигации, коллизий и `find_face_for_this_pos()`.
+**FACE_FLAG_WALKABLE (1<<6)** — the key flag: exactly these PrimFace4 form the surfaces for
+navigation, collisions and `find_face_for_this_pos()`.
 
-### Известные PRIM_OBJ_* константы
+### Known PRIM_OBJ_* constants
 
 ```c
 #define PRIM_OBJ_LAMPPOST        1
 #define PRIM_OBJ_TRAFFIC_LIGHT   2
 #define PRIM_OBJ_PETROL_PUMP     4
 #define PRIM_OBJ_BILLBOARD       7
-// ...всего ~265 типов
+// ...~265 types in total
 ```
-

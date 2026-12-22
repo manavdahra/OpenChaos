@@ -3,7 +3,7 @@
 | # | Area | Status | Tags | Description |
 |---|------|--------|------|-------------|
 | [1](1-plan-getting-back-to-the-project-after.md) | project | — | plan | **Plan: getting back to the project after 1.0** |
-| [2](2-translate-the-living-docs-to-english.md) | project | 🔵 | feature | **Translate the living docs to English** |
+| [2](2-translate-the-living-docs-to-english.md) | project | 🟡 | feature | **Translate the living docs to English** |
 | [3](3-plan-architecture-refactoring.md) | architecture | — | plan | **Plan: architecture refactoring** |
 | [4](4-plan-distribution-installers-steam-icons.md) | release | — | plan | **Plan: distribution (installers, Steam, icons)** |
 | [5](5-assert-when-pulling-up-onto-a-crate.md) | crash | 🔵 | bug | **ASSERT when pulling up onto a crate** |

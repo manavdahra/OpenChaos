@@ -1,88 +1,87 @@
-# Форматы аудио — Urban Chaos
+# Audio formats — Urban Chaos
 
-**Расположение:** `original_game/fallen/Debug/data/sfx/`, `original_game/fallen/Debug/talk2/`
-**Движок:** Miles Sound System (MSS32) — `mss32.dll` / `mss32.lib`
-**Заголовки:** `fallen/Headers/Sound.h`, `fallen/Source/Sound.cpp`, `fallen/Source/music.cpp`
+**Location:** `original_game/fallen/Debug/data/sfx/`, `original_game/fallen/Debug/talk2/`
+**Engine:** Miles Sound System (MSS32) — `mss32.dll` / `mss32.lib`
+**Headers:** `fallen/Headers/Sound.h`, `fallen/Source/Sound.cpp`, `fallen/Source/music.cpp`
 
 ---
 
-## Звуковые эффекты (SFX)
+## Sound effects (SFX)
 
-### Формат файлов
-- **WAV** — стандартный формат, PCM 16-bit, моно или стерео
-- Частота дискретизации: обычно 22050 Hz или 44100 Hz
+### File format
+- **WAV** — standard format, PCM 16-bit, mono or stereo
+- Sample rate: usually 22050 Hz or 44100 Hz
 
-### Расположение
+### Location
 ```
 data/sfx/1622/
-├── Ambience/      — фоновые звуки (ветер, птицы, городской шум)
-├── Footsteps/     — шаги по разным поверхностям
-├── General/       — общие SFX (выстрелы, удары, взрывы и т.д.)
-├── music01/       — музыкальные треки, вариант 1
-├── music02/       — вариант 2
+├── Ambience/      — background sounds (wind, birds, city noise)
+├── Footsteps/     — footsteps on different surfaces
+├── General/       — general SFX (shots, hits, explosions, etc.)
+├── music01/       — music tracks, variant 1
+├── music02/       — variant 2
 │   ...
-└── music08/       — вариант 8
+└── music08/       — variant 8
 ```
 
-### Внутри каждой music0N папки:
+### Inside each music0N folder:
 ```
 musik0N/
-├── Crawl/         — тихая/скрытная музыка
-├── Driving1/      — езда (вариант 1)
-├── Driving2/      — езда (вариант 2)
-├── DrivingStart/  — старт двигателя
-├── Fight1/        — бой (вариант 1)
-├── Fight2/        — бой (вариант 2)
-├── Sprint1/       — спринт/погоня (вариант 1)
-└── Sprint2/       — спринт/погоня (вариант 2)
+├── Crawl/         — quiet/stealth music
+├── Driving1/      — driving (variant 1)
+├── Driving2/      — driving (variant 2)
+├── DrivingStart/  — engine start
+├── Fight1/        — fight (variant 1)
+├── Fight2/        — fight (variant 2)
+├── Sprint1/       — sprint/chase (variant 1)
+└── Sprint2/       — sprint/chase (variant 2)
 ```
 
 ---
 
-## Диалоги
+## Dialogue
 
-### Формат
-- **WAV** — PCM 16-bit, моно
+### Format
+- **WAV** — PCM 16-bit, mono
 
-### Расположение и именование
+### Location and naming
 ```
 talk2/
-├── {LevelName}.ucm{EventIndex}.wav    — реплика из события миссии
-│   Пример: AWOL1.ucm12.wav
-├── {CharacterType}{Index}.wav          — реплика персонажа
-│   Пример: POLICEM10.wav, DARCI5.wav
+├── {LevelName}.ucm{EventIndex}.wav    — a line from a mission event
+│   Example: AWOL1.ucm12.wav
+├── {CharacterType}{Index}.wav          — a character line
+│   Example: POLICEM10.wav, DARCI5.wav
 └── ...
 ```
 
 ---
 
-## Музыкальная система (14 режимов)
+## Music system (14 modes)
 
-Музыка переключается динамически в зависимости от действий игрока.
+Music switches dynamically depending on the player's actions.
 
-Ключевые функции (`music.cpp`):
+Key functions (`music.cpp`):
 ```c
-MUSIC_set_mode(mode)    // установить режим (0–13)
-MUSIC_update()          // вызывается каждый тик, плавные переходы
+MUSIC_set_mode(mode)    // set the mode (0–13)
+MUSIC_update()          // called every tick, smooth transitions
 ```
 
 ---
 
 ## Miles Sound System (MSS32)
 
-MSS32 — проприетарная библиотека (RAD Game Tools).
-- 3D позиционный звук (HRTF)
-- Потоковое воспроизведение музыки
-- Смешивание множества каналов
+MSS32 — a proprietary library (RAD Game Tools).
+- 3D positional sound (HRTF)
+- Streaming music playback
+- Mixing many channels
 
 ---
 
-## Звуковые ID (sound_id.h)
+## Sound IDs (sound_id.h)
 
-Все звуки адресуются по числовым ID:
+All sounds are addressed by numeric IDs:
 ```c
-// sound_id.h — некоторые примеры
-#define S_ZIPWIRE   113    // звук скольжения по тросу
-// ... (сотни других ID)
+// sound_id.h — some examples
+#define S_ZIPWIRE   113    // zipwire sliding sound
+// ... (hundreds of other IDs)
 ```
-

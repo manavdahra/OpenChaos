@@ -101,6 +101,6 @@ Detailed feature descriptions belong in separate documentation, not here.
 
 After confirming all checks pass:
 
-"Самопроверка пройдена: [N] файлов проверено, всё ок."
+"Self-review passed: [N] files checked, all good."
 
 If any issue is found — fix it first. Never suggest committing with known issues.

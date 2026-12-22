@@ -321,7 +321,7 @@ static SLONG MENUFONT_alt_page = 0;
 // stay solid while edges feather.
 #define MENUFONT_ALT_CORE_BLUR_R 1
 #define MENUFONT_ALT_CORE_GAIN 2.9f // higher = sharper edges (less feather)
-// Halo / glow: a wider, fainter blur added around the letter (the "ареол").
+// Halo / glow: a wider, fainter blur added around the letter (the "halo").
 #define MENUFONT_ALT_HALO_BLUR_R 3
 #define MENUFONT_ALT_HALO_STRENGTH 0.75f
 // Grunge streaks: value-noise stretched wide-in-X / thin-in-Y makes broad horizontal

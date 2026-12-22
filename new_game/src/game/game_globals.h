@@ -89,7 +89,7 @@ static constexpr SLONG RENDER_FPS_DEFAULT_CAP = 300;
 //
 // This clamp is a workaround, NOT a real fix. The sub-30 hitch is an unsolved
 // post-1.0 issue: see archive/known_issues_and_bugs/known_issues_and_bugs.md →
-// "Настройки и конфигурация" → "FPS-лимит ниже 30 даёт периодический рывок".
+// "Settings and configuration" → "An FPS limit below 30 gives a periodic stutter".
 // The goal there is to root-cause the OpenGL→compositor present stall and then
 // lower or remove this clamp. Don't treat 30 as a designed minimum.
 static constexpr SLONG RENDER_FPS_MIN_CAP = 30;

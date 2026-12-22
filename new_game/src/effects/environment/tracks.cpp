@@ -349,7 +349,7 @@ void TRACKS_DrawTrack(Thing* p_thing)
         // Splut grow rate = 1 unit per TRACKS_SPLUT_BUCKET_MS wall-clock
         // bucket (20 Hz, design physics rate), independent of render FPS.
         // Original was `splut++` per render frame, so blood pool spread 8×
-        // faster on 240 FPS than on 30 FPS оригинала. UBYTE delta wraps
+        // faster on 240 FPS than on the original's 30 FPS. UBYTE delta wraps
         // modulo 256 buckets ≈ 12.8 sec, well above splutmax grow window
         // (~2.8 sec at max width).
         const UBYTE cur_phase = UBYTE(sdl3_get_ticks() / TRACKS_SPLUT_BUCKET_MS);

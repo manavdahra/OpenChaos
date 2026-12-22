@@ -712,7 +712,7 @@ target_compile_options(OpenChaos PRIVATE
     -fmacro-prefix-map=${OC_REPO_PARENT}/=
     # Release: optimizations matching original vcxproj settings.
     # -fno-inline-functions: without this, Clang -O2 breaks body part rendering
-    #   (FIGURE_draw_prim_tween_person_only_just_set_matrix inlining issue, TODO Этап 7+).
+    #   (FIGURE_draw_prim_tween_person_only_just_set_matrix inlining issue, TODO Stage 7+).
     # -fno-strict-aliasing: code uses pointer type punning (*(float*)&intVal),
     #   strict aliasing optimizations would produce incorrect results.
     $<$<CONFIG:Release>:-O2>
