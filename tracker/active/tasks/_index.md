@@ -20,7 +20,7 @@
 | 16 | gameplay | 🔵 | bug, prerelease | **Resurrection of civilians (pre-release stub)** — File: `pcom.cpp`. The teleport of civilians to HomeX/HomeZ is computed but not applied — civilians don't return "home" when they should. Invisible to most players, a niche mechanic. Pre-release stub/commented-out code in MuckyFoot's sources; **in the final release this feature works.** |
 | 17 | gameplay | 🔵 | bug, prerelease | **Ladders: mount_ladder() commented out (pre-release)** — File: `interfac.cpp`. `mount_ladder()` is commented out in the pre-release. In the final PC it works. If ladders aren't needed for completion in specific missions — unnoticeable to the user. Pre-release stub/commented-out code in MuckyFoot's sources; **in the final release this feature works.** |
 | [18](18-mav-inside2-npc-pathfinding-inside-buildings.md) | gameplay | 🔵 | feature, prerelease | **MAV INSIDE2: NPC pathfinding inside buildings** |
-| 19 | gameplay | 🔵 | feature | **Improved target locking** — From the post-1.0 roadmap ("Possible improvements" → gameplay): make target locking better. No details recorded yet. Source: [stage13.md](../../../archive/new_game_planning/stage13.md). |
+| 19 | gameplay | 🔵 | feature | **Improved target locking** — From the post-1.0 roadmap ("Possible improvements" → gameplay): make target locking better. Now a step of plan [#144](144-plan-modern-combat-for-darci-and-roper.md). Source: [stage13.md](../../../archive/new_game_planning/stage13.md). |
 | [20](20-quick-saves-checkpoints-within-a-mission.md) | gameplay | 🔵 | feature | **Quick saves (checkpoints) within a mission** |
 | [21](21-mark-saves-made-with-cheats.md) | gameplay | ❄️ | feature | **Mark saves made with cheats** |
 | [22](22-npcs-on-the-club-dance-floor-can.md) | gameplay | ❄️ | bug, retail-bug | **NPCs on the club dance floor can't find the exit (Gatecrasher)** |
@@ -132,3 +132,4 @@
 | [134](134-mission-start-camera-behind-character.md) | camera | 🟡 | feature | **Mission starts with the camera behind the character** — the original front start only worked with the automatic swing; awaiting verification |
 | [135](135-screen-centre-crosshair.md) | ui | 🟡 | feature | **Screen-centre crosshair while a gun is out** — visual only, targeting unchanged; awaiting verification |
 | [141](141-enhanced-characters-speed-and-default.md) | render | 🔵 | feature | **Enhanced characters: speed on weak hardware, on or off by default** — compare FPS with `video.enhanced_characters` on and off, then decide the default; left from plan #136 |
+| [144](144-plan-modern-combat-for-darci-and-roper.md) | gameplay | — | plan | **Plan: modern combat for Darci and Roper** |
