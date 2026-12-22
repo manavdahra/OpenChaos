@@ -98,6 +98,7 @@
 #include "engine/input/keyboard.h" // Keys, KB_*
 #include "engine/input/keyboard_globals.h"
 #include "engine/input/input_frame.h"
+#include "game/dev_launch.h" // DEVLAUNCH_has_mission, DEVLAUNCH_on_mission_loaded, DEVLAUNCH_update
 
 #include <math.h>
 #include <string.h> // strstr
@@ -271,7 +272,8 @@ void game_startup(void)
 
     // Play intro FMV (Eidos, Mucky Foot, intro) — skippable, respects play_movie config.
     // Must be after gamepad_init so DualSense is initialized for skip.
-    {
+    // Not when a mission is started from the command line (--mission, task #143).
+    if (!DEVLAUNCH_has_mission()) {
         extern void video_play_intro(void);
         video_play_intro();
     }
@@ -943,6 +945,10 @@ round_again:;
         // so the first capture re-seeds prev = curr (no startup judder).
         render_interp_reset();
 
+        // First mission of this launch: apply --debug and queue the --script
+        // file (task #143). No-op without those options.
+        DEVLAUNCH_on_mission_loaded();
+
         while (SHELL_ACTIVE && (GAME_STATE & (GS_PLAY_GAME | GS_LEVEL_LOST | GS_LEVEL_WON))) {
 
             PERF_FRAME_BEGIN();
@@ -1339,6 +1345,10 @@ round_again:;
                     physics_acc_ms = 0.0;
 
                 PERF_COUNT("physics.ticks", g_last_phys_tick_count);
+
+                // --script launch option: runs the script once the opening
+                // cutscene is over (task #143). No-op without it.
+                DEVLAUNCH_update();
 
                 const bool game_frozen = !should_i_process_game();
                 if (game_frozen)

@@ -9,12 +9,16 @@
 #include "engine/io/user_data.h" // USERDATA_init
 #include "game/game.h" // game
 #include "game/missing_resources.h" // MISSING_RESOURCES_present
+#include "game/dev_launch.h" // DEVLAUNCH_parse_args
 
 // uc_orig: main (fallen/Source/Main.cpp)
 // Application startup. Called via MF_main() (the MFStdLib macro renames main to MF_main
 // so that Win32 WinMain can invoke it). Initialises the engine and runs the game loop.
 SLONG main(UWORD argc, char* argv[])
 {
+    // Developer launch options (--mission / --script / --debug), task #143.
+    DEVLAUNCH_parse_args(argc, argv);
+
     // Resolve the per-user writable data folder first — all writes (config,
     // saves, crash log) go there, and reads overlay it on top of the game
     // folder. Must precede any file I/O below. See engine/io/user_data.h.

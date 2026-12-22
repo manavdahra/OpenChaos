@@ -639,6 +639,7 @@ set(SOURCES_NEW
     src/game/missing_resources.cpp
     src/game/network_state_globals.cpp
     src/game/startup.cpp
+    src/game/dev_launch.cpp
     src/game/game_tick.cpp
     src/game/game_tick_globals.cpp
     src/game/input_actions.cpp

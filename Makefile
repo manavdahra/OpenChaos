@@ -23,6 +23,10 @@
 .PHONY: copy-resources-release
 
 # Launch Debug build. Redirects stderr to stderr.log.
+# ARGS = command-line options for the game, e.g.
+#   make r ARGS="--mission FTutor1 --debug --script /abs/path/scene.txt"
+# (the game runs from the build folder: give the script an absolute path).
+# Options: docs/topics/dev_launch.md
 .PHONY: run-debug
 
 # Launch Release build. Redirects stderr to stderr.log.
@@ -89,10 +93,10 @@ copy-resources-release:
 	$(CMAKE) -E copy_directory $(RESOURCES) $(BUILD_DIR)/Release
 
 run-debug:
-	cd $(BUILD_DIR)/Debug && rm -f stderr.log && ./$(EXE_NAME) 2>stderr.log
+	cd $(BUILD_DIR)/Debug && rm -f stderr.log && ./$(EXE_NAME) $(ARGS) 2>stderr.log
 
 run-release:
-	cd $(BUILD_DIR)/Release && rm -f stderr.log && ./$(EXE_NAME) 2>stderr.log
+	cd $(BUILD_DIR)/Release && rm -f stderr.log && ./$(EXE_NAME) $(ARGS) 2>stderr.log
 
 r: build-release run-release
 

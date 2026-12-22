@@ -41,6 +41,7 @@ extern SLONG ScreenHeight;
 #include "game/action_map/act_menu.h" // ACT_MENU_*
 #include "engine/graphics/pipeline/aeng.h"
 #include "engine/io/env.h"
+#include "engine/io/file.h" // FileExists
 #include "engine/io/oc_config.h" // OC_CONFIG_set_float (audio volumes persisted as 0..1)
 #include "game/game_types.h"
 
@@ -2924,6 +2925,206 @@ static void FRONTEND_diddle_music(void)
         MUSIC_bodge_code = 4;
 }
 
+// Per-mission setup for the mission being started (mission_fn = its .ucm file name as
+// in the mission script): sets STARTSCR_mission and the per-mission quirks from the
+// whattoload[] table. Split out of FRONTEND_loop's mission start (OpenChaos) so the
+// --mission launch option (FRONTEND_start_mission_by_name, task #143) runs the same
+// code. mission_launch must already be set.
+// whattoload[] = per-mission table: {filename, dontload_bitmask, has_balrog}.
+// DONT_load is always forced to 0 (load everything); the mask is preserved for documentation.
+// this_level_has_the_balrog / this_level_has_bane / is_semtex are read by level setup code.
+static void FRONTEND_setup_mission(const CBYTE* mission_fn)
+{
+    struct
+    {
+        CBYTE* mission;
+        SLONG dontload;
+        SLONG has_balrog;
+
+    } whattoload[] = {
+        { "testdrive1a.ucm", (1 << PERSON_MIB1) | (1 << PERSON_TRAMP) | (1 << PERSON_SLAG_TART) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | 0, UC_FALSE },
+        { "FTutor1.ucm", (1 << PERSON_MIB1) | (1 << PERSON_TRAMP) | (1 << PERSON_SLAG_TART) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | (1 << PERSON_MECHANIC) | 0, UC_FALSE },
+        { "Assault1.ucm", (1 << PERSON_MIB1) | (1 << PERSON_TRAMP) | (1 << PERSON_SLAG_TART) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | (1 << PERSON_MECHANIC) | 0, UC_FALSE },
+        { "police1.ucm", (1 << PERSON_MIB1) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | 0, UC_FALSE },
+        { "police2.ucm", (1 << PERSON_MIB1) | (1 << PERSON_TRAMP) | (1 << PERSON_HOSTAGE) | (1 << PERSON_MECHANIC) | 0, UC_FALSE },
+        { "Bankbomb1.ucm", (1 << PERSON_MIB1) | (1 << PERSON_TRAMP) | (1 << PERSON_SLAG_TART) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | (1 << PERSON_MECHANIC) | 0, UC_FALSE },
+        { "police3.ucm", (1 << PERSON_MIB1) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | (1 << PERSON_MECHANIC) | 0, UC_FALSE },
+        { "Gangorder2.ucm", (1 << PERSON_MIB1) | (1 << PERSON_TRAMP) | (1 << PERSON_SLAG_TART) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | (1 << PERSON_MECHANIC) | 0, UC_FALSE },
+        { "police4.ucm", (1 << PERSON_MIB1) | (1 << PERSON_TRAMP) | (1 << PERSON_SLAG_TART) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | (1 << PERSON_MECHANIC) | 0, UC_FALSE },
+        { "bball2.ucm", (1 << PERSON_MIB1) | (1 << PERSON_HOSTAGE) | 0, UC_FALSE },
+        { "wstores1.ucm", (1 << PERSON_MIB1) | (1 << PERSON_TRAMP) | (1 << PERSON_HOSTAGE) | 0, UC_FALSE },
+        { "e3.ucm", (1 << PERSON_MIB1) | (1 << PERSON_TRAMP) | 0, UC_FALSE },
+        { "westcrime1.ucm", (1 << PERSON_MIB1) | (1 << PERSON_TRAMP) | (1 << PERSON_SLAG_TART) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | (1 << PERSON_MECHANIC) | 0, UC_FALSE },
+        { "carbomb1.ucm", (1 << PERSON_TRAMP) | (1 << PERSON_SLAG_TART) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | (1 << PERSON_MECHANIC) | 0, UC_FALSE },
+        { "botanicc.ucm", (1 << PERSON_MIB1) | 0, UC_FALSE },
+        { "Semtex.ucm", (1 << PERSON_MIB1) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | 0, UC_FALSE },
+        { "AWOL1.ucm", (1 << PERSON_MIB1) | (1 << PERSON_SLAG_TART) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | (1 << PERSON_MECHANIC) | 0, UC_FALSE },
+        { "mission2.ucm", (1 << PERSON_MIB1) | (1 << PERSON_TRAMP) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | 0, UC_FALSE },
+        { "park2.ucm", (1 << PERSON_MIB1) | (1 << PERSON_TRAMP) | (1 << PERSON_HOSTAGE) | 0, UC_FALSE },
+        { "MIB.ucm", (1 << PERSON_TRAMP) | (1 << PERSON_HOSTAGE) | 0, UC_FALSE },
+        { "skymiss2.ucm", (1 << PERSON_MIB1) | (1 << PERSON_HOSTAGE) | 0, UC_FALSE },
+        { "factory1.ucm", (1 << PERSON_TRAMP) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | 0, UC_FALSE },
+        { "estate2.ucm", (1 << PERSON_SLAG_TART) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | 0, UC_FALSE },
+        { "Stealtst1.ucm", (1 << PERSON_TRAMP) | (1 << PERSON_SLAG_TART) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | (1 << PERSON_MECHANIC) | 0, UC_FALSE },
+        { "snow2.ucm", (1 << PERSON_TRAMP) | (1 << PERSON_SLAG_TART) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | 0, UC_FALSE },
+        { "Gordout1.ucm", (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_MECHANIC) | 0, UC_FALSE },
+        { "Baalrog3.ucm", (1 << PERSON_MIB1) | (1 << PERSON_TRAMP) | (1 << PERSON_SLAG_TART) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | (1 << PERSON_MECHANIC) | 0, UC_TRUE },
+        { "Finale1.ucm", (1 << PERSON_SLAG_TART) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_MECHANIC) | 0, UC_FALSE },
+        { "Gangorder1.ucm", (1 << PERSON_MIB1) | (1 << PERSON_TRAMP) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | (1 << PERSON_MECHANIC) | 0, UC_FALSE },
+        { "FreeCD1.ucm", (1 << PERSON_MIB1) | (1 << PERSON_SLAG_TART) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | 0, UC_FALSE },
+        { "jung3.ucm", (1 << PERSON_TRAMP) | (1 << PERSON_SLAG_TART) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | 0, UC_FALSE },
+        { "fight1.ucm", (1 << PERSON_MIB1) | (1 << PERSON_TRAMP) | (1 << PERSON_SLAG_TART) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | (1 << PERSON_MECHANIC) | 0, UC_FALSE },
+        { "fight2.ucm", (1 << PERSON_MIB1) | (1 << PERSON_TRAMP) | (1 << PERSON_SLAG_TART) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | (1 << PERSON_MECHANIC) | 0, UC_FALSE },
+        { "testdrive2.ucm", (1 << PERSON_MIB1) | (1 << PERSON_TRAMP) | (1 << PERSON_SLAG_TART) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | (1 << PERSON_MECHANIC) | 0, UC_FALSE },
+        { "testdrive3.ucm", (1 << PERSON_MIB1) | (1 << PERSON_TRAMP) | (1 << PERSON_SLAG_TART) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | (1 << PERSON_MECHANIC) | 0, UC_FALSE },
+        { "Album1.ucm", (1 << PERSON_SLAG_TART) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | (1 << PERSON_MECHANIC) | 0, UC_FALSE },
+
+        { "!" }
+    };
+
+    SLONG index_into_the_whattoload_array;
+
+    strcpy(STARTSCR_mission, "levels/");
+    strcat(STARTSCR_mission, mission_fn);
+
+    index_into_the_whattoload_array = -1;
+
+    SLONG i;
+
+    for (i = 0; whattoload[i].mission[0] != '!'; i++) {
+        if (strcmp(mission_fn, whattoload[i].mission) == 0) {
+            ASSERT(index_into_the_whattoload_array == -1);
+
+            index_into_the_whattoload_array = i;
+        }
+    }
+
+    // Custom / non-campaign maps are not in whattoload[] — it only lists the
+    // 36 original campaign missions, which hardcode per-mission quirks (the
+    // Balrog boss, Bane, the Semtex mission, the no-violence tutorials). An
+    // unrecognised map leaves index == -1; fall back to safe defaults instead
+    // of asserting, so custom .ucm maps load rather than crash. The "== N"
+    // checks below already yield the right defaults at -1 (no bane / semtex,
+    // violence on). NOTE: a custom map that wants the Balrog boss won't get
+    // it here — that would need detecting it some other way (TODO).
+    ASSERT(index_into_the_whattoload_array == -1
+        || WITHIN(index_into_the_whattoload_array, 0, 35));
+
+    this_level_has_the_balrog = (index_into_the_whattoload_array != -1)
+        ? whattoload[index_into_the_whattoload_array].has_balrog
+        : UC_FALSE;
+    this_level_has_bane = (index_into_the_whattoload_array == 27); // Just in the finale...
+    DONT_load = (index_into_the_whattoload_array != -1)
+        ? whattoload[index_into_the_whattoload_array].dontload
+        : 0;
+
+    // Override: load all people regardless of the per-mission mask.
+    DONT_load = 0;
+
+    // If doing all levels, don't use DONT_load. The two don't mix.
+    ASSERT(!DONT_load);
+
+    if (index_into_the_whattoload_array == 20) // skymiss2.ucm
+    {
+        is_semtex = 1;
+    } else {
+        is_semtex = 0;
+    }
+
+    if (index_into_the_whattoload_array == 31 || index_into_the_whattoload_array == 32 || index_into_the_whattoload_array == 1) {
+        // No violence for Album1, Gangorder1, FTutor1.
+        VIOLENCE = UC_FALSE;
+    } else {
+        // Default violence.
+        VIOLENCE = UC_TRUE;
+    }
+
+}
+
+// Looks a mission up in the mission script by .ucm file name (case-insensitive). On
+// success fills obj_id and the file name as the script spells it.
+static bool FRONTEND_find_mission_in_script(const CBYTE* fn, SLONG* obj_id, CBYTE* script_fn, size_t script_fn_size)
+{
+    CBYTE* text;
+    SLONG ver = 0;
+    bool found = false;
+    MissionData* mdata = MFnew<MissionData>();
+
+    // Script line buffer, same size as in FRONTEND_MissionFilename.
+    static constexpr SLONG SCRIPT_LINE_BUFFER = 4096;
+    text = (CBYTE*)MemAlloc(SCRIPT_LINE_BUFFER);
+    memset(text, 0, SCRIPT_LINE_BUFFER);
+
+    FileOpenScript();
+    while (1) {
+        LoadStringScript(text);
+        if (*text == 0)
+            break;
+        if (text[0] == '[') {
+            break;
+        }
+        if ((text[0] == '/') && (text[1] == '/')) {
+            if (strstr(text, "Version"))
+                sscanf(text, "%*s Version %d", &ver);
+        } else {
+            FRONTEND_ParseMissionData(text, ver, mdata);
+            if (oc_stricmp(mdata->fn, fn) == 0 && strlen(mdata->fn) < script_fn_size) {
+                *obj_id = mdata->ObjID;
+                strcpy(script_fn, mdata->fn);
+                found = true;
+                break;
+            }
+        }
+    }
+    FileCloseScript();
+
+    MemFree(text);
+    MFdelete(mdata);
+
+    return found;
+}
+
+// OpenChaos (not in the original): start a mission by its file name, without the map
+// screen — for the --mission launch option (task #143). Does the same as picking the
+// mission on the map screen. A map that isn't in the mission script but exists in
+// levels/ starts with default settings, like a custom map. False if not found.
+bool FRONTEND_start_mission_by_name(const CBYTE* name)
+{
+    static constexpr char UCM_EXT[] = ".ucm";
+    static constexpr size_t UCM_EXT_LEN = sizeof(UCM_EXT) - 1;
+    static constexpr char LEVELS_DIR[] = "levels/";
+
+    CBYTE fn[_MAX_PATH];
+    const size_t len = strlen(name);
+    if (len == 0 || len + UCM_EXT_LEN + sizeof(LEVELS_DIR) > sizeof(fn))
+        return false;
+    strcpy(fn, name);
+    if (len < UCM_EXT_LEN || oc_stricmp(fn + len - UCM_EXT_LEN, UCM_EXT) != 0)
+        strcat(fn, UCM_EXT);
+
+    SLONG obj_id = 0;
+    CBYTE script_fn[_MAX_PATH];
+    if (FRONTEND_find_mission_in_script(fn, &obj_id, script_fn, sizeof(script_fn))) {
+        strcpy(fn, script_fn);
+    } else {
+        CBYTE path[_MAX_PATH];
+        strcpy(path, LEVELS_DIR);
+        strcat(path, fn);
+        if (!FileExists(path))
+            return false;
+        obj_id = 0; // not a campaign mission: no mission slot (same as "no mission")
+    }
+
+    previous_mission_launch = mission_launch;
+    mission_launch = (UBYTE)obj_id;
+    FRONTEND_setup_mission(fn);
+
+    FRONTEND_diddle_music();
+    menu_state.stackpos = 0;
+    menu_thrash = 0;
+    return true;
+}
+
 // uc_orig: FRONTEND_loop (fallen/Headers/frontend.h)
 // Main frontend per-frame logic: advance fade state, kibble, render, audio, input.
 // Returns: 0 (continue), STARTS_EXIT (quit), STARTS_EDITOR, STARTS_START (launch mission).
@@ -3051,115 +3252,15 @@ SBYTE FRONTEND_loop()
     if (res == FE_LOADSCREEN)
         return STARTS_START;
 
-    // Mission selected (mode >= 100, ENTER pressed): look up per-mission data and start loading.
-    // whattoload[] = per-mission table: {filename, dontload_bitmask, has_balrog}.
-    // DONT_load is always forced to 0 (load everything); the mask is preserved for documentation.
-    // this_level_has_the_balrog / this_level_has_bane / is_semtex are read by level setup code.
+    // Mission selected (mode >= 100, ENTER pressed): look up per-mission data and start loading
+    // (per-mission setup: FRONTEND_setup_mission).
     if (res == FE_START) {
-        struct
-        {
-            CBYTE* mission;
-            SLONG dontload;
-            SLONG has_balrog;
-
-        } whattoload[] = {
-            { "testdrive1a.ucm", (1 << PERSON_MIB1) | (1 << PERSON_TRAMP) | (1 << PERSON_SLAG_TART) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | 0, UC_FALSE },
-            { "FTutor1.ucm", (1 << PERSON_MIB1) | (1 << PERSON_TRAMP) | (1 << PERSON_SLAG_TART) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | (1 << PERSON_MECHANIC) | 0, UC_FALSE },
-            { "Assault1.ucm", (1 << PERSON_MIB1) | (1 << PERSON_TRAMP) | (1 << PERSON_SLAG_TART) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | (1 << PERSON_MECHANIC) | 0, UC_FALSE },
-            { "police1.ucm", (1 << PERSON_MIB1) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | 0, UC_FALSE },
-            { "police2.ucm", (1 << PERSON_MIB1) | (1 << PERSON_TRAMP) | (1 << PERSON_HOSTAGE) | (1 << PERSON_MECHANIC) | 0, UC_FALSE },
-            { "Bankbomb1.ucm", (1 << PERSON_MIB1) | (1 << PERSON_TRAMP) | (1 << PERSON_SLAG_TART) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | (1 << PERSON_MECHANIC) | 0, UC_FALSE },
-            { "police3.ucm", (1 << PERSON_MIB1) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | (1 << PERSON_MECHANIC) | 0, UC_FALSE },
-            { "Gangorder2.ucm", (1 << PERSON_MIB1) | (1 << PERSON_TRAMP) | (1 << PERSON_SLAG_TART) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | (1 << PERSON_MECHANIC) | 0, UC_FALSE },
-            { "police4.ucm", (1 << PERSON_MIB1) | (1 << PERSON_TRAMP) | (1 << PERSON_SLAG_TART) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | (1 << PERSON_MECHANIC) | 0, UC_FALSE },
-            { "bball2.ucm", (1 << PERSON_MIB1) | (1 << PERSON_HOSTAGE) | 0, UC_FALSE },
-            { "wstores1.ucm", (1 << PERSON_MIB1) | (1 << PERSON_TRAMP) | (1 << PERSON_HOSTAGE) | 0, UC_FALSE },
-            { "e3.ucm", (1 << PERSON_MIB1) | (1 << PERSON_TRAMP) | 0, UC_FALSE },
-            { "westcrime1.ucm", (1 << PERSON_MIB1) | (1 << PERSON_TRAMP) | (1 << PERSON_SLAG_TART) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | (1 << PERSON_MECHANIC) | 0, UC_FALSE },
-            { "carbomb1.ucm", (1 << PERSON_TRAMP) | (1 << PERSON_SLAG_TART) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | (1 << PERSON_MECHANIC) | 0, UC_FALSE },
-            { "botanicc.ucm", (1 << PERSON_MIB1) | 0, UC_FALSE },
-            { "Semtex.ucm", (1 << PERSON_MIB1) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | 0, UC_FALSE },
-            { "AWOL1.ucm", (1 << PERSON_MIB1) | (1 << PERSON_SLAG_TART) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | (1 << PERSON_MECHANIC) | 0, UC_FALSE },
-            { "mission2.ucm", (1 << PERSON_MIB1) | (1 << PERSON_TRAMP) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | 0, UC_FALSE },
-            { "park2.ucm", (1 << PERSON_MIB1) | (1 << PERSON_TRAMP) | (1 << PERSON_HOSTAGE) | 0, UC_FALSE },
-            { "MIB.ucm", (1 << PERSON_TRAMP) | (1 << PERSON_HOSTAGE) | 0, UC_FALSE },
-            { "skymiss2.ucm", (1 << PERSON_MIB1) | (1 << PERSON_HOSTAGE) | 0, UC_FALSE },
-            { "factory1.ucm", (1 << PERSON_TRAMP) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | 0, UC_FALSE },
-            { "estate2.ucm", (1 << PERSON_SLAG_TART) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | 0, UC_FALSE },
-            { "Stealtst1.ucm", (1 << PERSON_TRAMP) | (1 << PERSON_SLAG_TART) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | (1 << PERSON_MECHANIC) | 0, UC_FALSE },
-            { "snow2.ucm", (1 << PERSON_TRAMP) | (1 << PERSON_SLAG_TART) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | 0, UC_FALSE },
-            { "Gordout1.ucm", (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_MECHANIC) | 0, UC_FALSE },
-            { "Baalrog3.ucm", (1 << PERSON_MIB1) | (1 << PERSON_TRAMP) | (1 << PERSON_SLAG_TART) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | (1 << PERSON_MECHANIC) | 0, UC_TRUE },
-            { "Finale1.ucm", (1 << PERSON_SLAG_TART) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_MECHANIC) | 0, UC_FALSE },
-            { "Gangorder1.ucm", (1 << PERSON_MIB1) | (1 << PERSON_TRAMP) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | (1 << PERSON_MECHANIC) | 0, UC_FALSE },
-            { "FreeCD1.ucm", (1 << PERSON_MIB1) | (1 << PERSON_SLAG_TART) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | 0, UC_FALSE },
-            { "jung3.ucm", (1 << PERSON_TRAMP) | (1 << PERSON_SLAG_TART) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | 0, UC_FALSE },
-            { "fight1.ucm", (1 << PERSON_MIB1) | (1 << PERSON_TRAMP) | (1 << PERSON_SLAG_TART) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | (1 << PERSON_MECHANIC) | 0, UC_FALSE },
-            { "fight2.ucm", (1 << PERSON_MIB1) | (1 << PERSON_TRAMP) | (1 << PERSON_SLAG_TART) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | (1 << PERSON_MECHANIC) | 0, UC_FALSE },
-            { "testdrive2.ucm", (1 << PERSON_MIB1) | (1 << PERSON_TRAMP) | (1 << PERSON_SLAG_TART) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | (1 << PERSON_MECHANIC) | 0, UC_FALSE },
-            { "testdrive3.ucm", (1 << PERSON_MIB1) | (1 << PERSON_TRAMP) | (1 << PERSON_SLAG_TART) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | (1 << PERSON_MECHANIC) | 0, UC_FALSE },
-            { "Album1.ucm", (1 << PERSON_SLAG_TART) | (1 << PERSON_SLAG_FATUGLY) | (1 << PERSON_HOSTAGE) | (1 << PERSON_MECHANIC) | 0, UC_FALSE },
-
-            { "!" }
-        };
-
-        SLONG index_into_the_whattoload_array;
-
         previous_mission_launch = mission_launch;
-        strcpy(STARTSCR_mission, "levels/");
-        strcat(STARTSCR_mission, FRONTEND_MissionFilename(MISSION_SCRIPT, menu_state.mode - 100));
-
-        index_into_the_whattoload_array = -1;
-
-        SLONG i;
-
-        for (i = 0; whattoload[i].mission[0] != '!'; i++) {
-            if (strcmp(FRONTEND_MissionFilename(MISSION_SCRIPT, menu_state.mode - 100), whattoload[i].mission) == 0) {
-                ASSERT(index_into_the_whattoload_array == -1);
-
-                index_into_the_whattoload_array = i;
-            }
-        }
-
-        // Custom / non-campaign maps are not in whattoload[] — it only lists the
-        // 36 original campaign missions, which hardcode per-mission quirks (the
-        // Balrog boss, Bane, the Semtex mission, the no-violence tutorials). An
-        // unrecognised map leaves index == -1; fall back to safe defaults instead
-        // of asserting, so custom .ucm maps load rather than crash. The "== N"
-        // checks below already yield the right defaults at -1 (no bane / semtex,
-        // violence on). NOTE: a custom map that wants the Balrog boss won't get
-        // it here — that would need detecting it some other way (TODO).
-        ASSERT(index_into_the_whattoload_array == -1
-            || WITHIN(index_into_the_whattoload_array, 0, 35));
-
-        this_level_has_the_balrog = (index_into_the_whattoload_array != -1)
-            ? whattoload[index_into_the_whattoload_array].has_balrog
-            : UC_FALSE;
-        this_level_has_bane = (index_into_the_whattoload_array == 27); // Just in the finale...
-        DONT_load = (index_into_the_whattoload_array != -1)
-            ? whattoload[index_into_the_whattoload_array].dontload
-            : 0;
-
-        // Override: load all people regardless of the per-mission mask.
-        DONT_load = 0;
-
-        // If doing all levels, don't use DONT_load. The two don't mix.
-        ASSERT(!DONT_load);
-
-        if (index_into_the_whattoload_array == 20) // skymiss2.ucm
-        {
-            is_semtex = 1;
-        } else {
-            is_semtex = 0;
-        }
-
-        if (index_into_the_whattoload_array == 31 || index_into_the_whattoload_array == 32 || index_into_the_whattoload_array == 1) {
-            // No violence for Album1, Gangorder1, FTutor1.
-            VIOLENCE = UC_FALSE;
-        } else {
-            // Default violence.
-            VIOLENCE = UC_TRUE;
-        }
+        // FRONTEND_MissionFilename also sets mission_launch. Copied: it returns a
+        // shared buffer.
+        CBYTE mission_fn[_MAX_PATH];
+        strcpy(mission_fn, FRONTEND_MissionFilename(MISSION_SCRIPT, menu_state.mode - 100));
+        FRONTEND_setup_mission(mission_fn);
 
         if (cheating)
             FRONTEND_diddle_stats();
