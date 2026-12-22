@@ -152,6 +152,10 @@ extern UWORD* thing_class_head;
 
 // uc_orig: init_things (fallen/Headers/Thing.h)
 void init_things(void);
+
+// OpenChaos: debug slow motion on/off (F1+; key and the console "slowmo" command).
+void THING_toggle_slow_mo(void);
+
 // uc_orig: alloc_primary_thing (fallen/Headers/Thing.h)
 THING_INDEX alloc_primary_thing(UWORD thing_class);
 // uc_orig: free_primary_thing (fallen/Headers/Thing.h)

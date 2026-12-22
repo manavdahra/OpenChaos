@@ -60,6 +60,11 @@ CBYTE* cmd_list[] = { "cam", "echo", "tels", "telr", "telw", "break", "wpt", "vt
     "shieldofsteel", // index 27 — full health (1000 HP)
     "weneedguns", // index 28 — spawn weapons ring
     "losttrack", // index 29 — max ammo (240 per type)
+    // OpenChaos debug commands (debug mode only), task #143.
+    "model", // index 30 — switch the player's model (same list as F1+N)
+    "skeleton", // index 31 — toggle the debug skeleton overlay (same as F1+B)
+    "thug", // index 32 — spawn fight-test thugs (same as F1+Shift+A)
+    "slowmo", // index 33 — toggle slow motion (same as F1+;)
     NULL };
 
 // uc_orig: allow_debug_keys (fallen/Source/Controls.cpp)

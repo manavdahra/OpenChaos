@@ -423,6 +423,19 @@ void check_thing_data()
     for_things(check_thing);
 }
 
+// How many game ticks debug slow motion lasts before it switches itself off
+// (counted down once per tick). Original value — effectively "until toggled off".
+static constexpr UWORD SLOW_MO_DURATION_TICKS = 32000;
+
+// Debug slow motion on/off (F1+; key, console "slowmo").
+void THING_toggle_slow_mo(void)
+{
+    if (slow_mo)
+        slow_mo = 0;
+    else
+        slow_mo = SLOW_MO_DURATION_TICKS;
+}
+
 // uc_orig: process_things_tick (fallen/Source/Thing.cpp)
 void process_things_tick(SLONG frame_rate_independant, SLONG tick_diff_override)
 {
@@ -455,10 +468,7 @@ void process_things_tick(SLONG frame_rate_independant, SLONG tick_diff_override)
         tick_diff = 1000 / 25; // assume 25 fps
 
     if (input_debug_modifier_active() && input_key_just_pressed(ACT_BANG_TOGGLE_SLOW_MO_KKEY)) {
-        if (slow_mo)
-            slow_mo = 0;
-        else
-            slow_mo = 32000;
+        THING_toggle_slow_mo();
     }
 
     if (record_video)

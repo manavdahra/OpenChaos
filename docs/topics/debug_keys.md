@@ -5,6 +5,9 @@
 специально: финальная сборка 1.0 не должна показывать игроку
 отладочный функционал, даже случайным нажатием.
 
+Starting a mission straight from the command line and setting it up with a script of console commands
+(`--mission`, `--script`, `--debug`; console commands `model`, `skeleton`, `thug`, `slowmo`): [dev_launch.md](dev_launch.md).
+
 ## Как включить режим
 
 1. В игре нажать **F9** — откроется консольный ввод.

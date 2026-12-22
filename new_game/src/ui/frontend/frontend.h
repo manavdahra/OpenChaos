@@ -191,6 +191,10 @@ void FRONTEND_restore_screenfull_surfaces(void);
 
 // uc_orig: FRONTEND_ParseMissionData (fallen/Source/frontend.cpp)
 void FRONTEND_ParseMissionData(CBYTE* text, CBYTE version, MissionData* mdata);
+
+// OpenChaos: start a mission by its .ucm file name without the map screen (the
+// --mission launch option, task #143). False if there is no such mission.
+bool FRONTEND_start_mission_by_name(const CBYTE* name);
 // uc_orig: FRONTEND_LoadString (fallen/Source/frontend.cpp)
 CBYTE* FRONTEND_LoadString(MFFileHandle& file, CBYTE* txt);
 // uc_orig: FRONTEND_SaveString (fallen/Source/frontend.cpp)

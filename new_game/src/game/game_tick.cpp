@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include "engine/core/rng.h"
 #include <string.h>
+#include <stdlib.h> // strtol
 
 #include "game/game_types.h" // NET_PERSON, NET_PLAYER, GAME_STATE, GAME_TURN, the_game
 #include "ai/pcom.h"
@@ -152,6 +153,240 @@ EWAY_Way* eway_find_near(GameCoord pos)
     return NULL;
 }
 
+// The arguments of a console line: ptr as parse_console leaves it (just past the
+// command word), or "" when there are none — then ptr is one past the line's
+// terminator and must not be read.
+static const CBYTE* console_args(const CBYTE* line, const CBYTE* ptr)
+{
+    return ((size_t)(ptr - line) <= strlen(line)) ? ptr : "";
+}
+
+// ---- Player model switching (debug: F1+N cycler, console "model") ----------
+
+// Model cycler table — a hardcoded per-PersonType list of
+// (MeshID, PersonID) variants. Each PersonType only supports
+// certain combinations because:
+//   • set_person_idle / set_anim_walking / set_anim_running ASSERT
+//     in person.cpp for CIV with MeshID outside {7,8,9} (and
+//     similar gates for other types).
+//   • Each chunk's MultiObject[] only has meshes for the IDs
+//     gameplay actually uses (mesh_type[] default + pcom.cpp
+//     spawn-time overrides).
+//   • PersonID also picks a BodyDef variant (e.g. CIV uses
+//     PersonID 6..9 for clothing/skin from alloc_person).
+//
+// The list below mirrors the (MeshID, PersonID) pairs the original
+// game produces at spawn (mesh_type[] + pcom.cpp + alloc_person CIV
+// randomisation). F1+N walks within a type, wrap to next type.
+struct ModelVariant {
+    int8_t mesh_id;
+    int8_t person_id;
+};
+struct ModelVariantSet {
+    int n;
+    ModelVariant v[8];
+};
+static constexpr ModelVariantSet MODEL_VARIANTS[PERSON_NUM_TYPES] = {
+    { 1, { { 0, 0 } } }, // DARCI
+    { 1, { { 0, 0 } } }, // ROPER
+    { 1, { { 4, 0 } } }, // COP
+    { 6, { { 7, 6 }, { 7, 7 }, { 7, 8 }, { 7, 9 }, { 8, 0 }, { 9, 0 } } }, // CIV — 4 BodyDef × MeshID=7 + MeshID 8/9
+    { 3, { { 0, 0 }, { 1, 0 }, { 2, 0 } } }, // THUG_RASTA (pcom Random()%3)
+    { 1, { { 1, 0 } } }, // THUG_GREY
+    { 1, { { 2, 0 } } }, // THUG_RED
+    { 1, { { 1, 0 } } }, // SLAG_TART
+    { 1, { { 2, 0 } } }, // SLAG_FATUGLY
+    { 1, { { 3, 0 } } }, // HOSTAGE
+    { 1, { { 3, 0 } } }, // MECHANIC
+    { 1, { { 6, 0 } } }, // TRAMP
+    { 1, { { 5, 0 } } }, // MIB1
+    { 1, { { 5, 0 } } }, // MIB2
+    { 1, { { 5, 0 } } }, // MIB3
+};
+
+// PersonType names, indexed by PERSON_* (shown in the "Model:" status line and
+// accepted by the console "model" command, case-insensitive).
+static const char* const k_person_names[PERSON_NUM_TYPES] = {
+    "DARCI", "ROPER", "COP", "CIV", "THUG_RASTA", "THUG_GREY",
+    "THUG_RED", "SLAG_TART", "SLAG_FATUGLY", "HOSTAGE",
+    "MECHANIC", "TRAMP", "MIB1", "MIB2", "MIB3"
+};
+
+// Current cycler selection (DARCI / variant 0 = the normal player model).
+static int s_model_cycle_type = PERSON_DARCI;
+static int s_model_cycle_variant = 0;
+
+// Switches the player's model to MODEL_VARIANTS[type].v[variant] and remembers
+// it as the cycler's selection. Caller passes a valid type / variant.
+static void apply_player_model(int type, int variant)
+{
+    Thing* darci_thing = NET_PERSON(0);
+    if (!(darci_thing && darci_thing->Genus.Person && darci_thing->Draw.Tweened))
+        return;
+
+    s_model_cycle_type = type;
+    s_model_cycle_variant = variant;
+    const ModelVariant& mv = MODEL_VARIANTS[type].v[variant];
+
+    const UBYTE new_anim_type = anim_type[type];
+    darci_thing->Genus.Person->PersonType = type;
+    darci_thing->Genus.Person->AnimType = new_anim_type;
+    darci_thing->Draw.Tweened->TheChunk = &game_chunk[new_anim_type];
+    darci_thing->Draw.Tweened->MeshID = (UBYTE)mv.mesh_id;
+    darci_thing->Draw.Tweened->PersonID = (UBYTE)mv.person_id;
+    set_person_idle(darci_thing);
+}
+
+// How long (ms) the "model" command's usage / error messages stay on screen: the
+// short ones need a few seconds, the type list is long and needs more to read.
+static constexpr SLONG MODEL_CMD_MSG_MS = 5000;
+static constexpr SLONG MODEL_CMD_TYPE_LIST_MSG_MS = 8000;
+
+// Console "model <type> [variant]": type = a k_person_names entry or its PERSON_*
+// number, variant = 0-based index within that type (default 0), as in the
+// "Model: X (var N)" status line.
+static void console_model_command(const CBYTE* args)
+{
+    char type_name[32] = { 0 };
+    int variant = 0;
+    if (sscanf(args, "%31s %d", type_name, &variant) < 1) {
+        CONSOLE_text_en((CBYTE*)"model <type> [variant], e.g. model cop / model civ 2", MODEL_CMD_MSG_MS);
+        return;
+    }
+
+    int type = -1;
+    for (int t = 0; t < PERSON_NUM_TYPES; t++) {
+        if (!oc_stricmp(type_name, k_person_names[t])) {
+            type = t;
+            break;
+        }
+    }
+    if (type < 0) {
+        char* end = nullptr;
+        const long number = strtol(type_name, &end, 10);
+        if (end != type_name && *end == 0 && number >= 0 && number < PERSON_NUM_TYPES)
+            type = (int)number;
+    }
+    if (type < 0) {
+        CONSOLE_text_en((CBYTE*)"model: unknown type (DARCI ROPER COP CIV THUG_RASTA THUG_GREY THUG_RED "
+                                "SLAG_TART SLAG_FATUGLY HOSTAGE MECHANIC TRAMP MIB1 MIB2 MIB3)",
+            MODEL_CMD_TYPE_LIST_MSG_MS);
+        return;
+    }
+    if (variant < 0 || variant >= MODEL_VARIANTS[type].n) {
+        char msg[64];
+        snprintf(msg, sizeof(msg), "model: %s has variants 0..%d", k_person_names[type], MODEL_VARIANTS[type].n - 1);
+        CONSOLE_text_en((CBYTE*)msg, MODEL_CMD_MSG_MS);
+        return;
+    }
+    apply_player_model(type, variant);
+}
+
+// ---- Fight-test thug (debug: F1+Shift+A, console "thug") -----------------------
+
+// Skill of the next fight-test thug; each spawn is tougher (wraps at 16).
+static int s_fight_thug_skill = 0;
+
+// Most thugs one "thug <count>" command spawns — a typo like "thug 100" would
+// otherwise flood the level (and the Thing pool) with fighters.
+static constexpr int THUG_CMD_MAX_COUNT = 10;
+
+// Spawns a fight-test thug at (x, y, z) (raw WorldPos units) that attacks the
+// player straight away.
+static void spawn_fight_test_thug_at(SLONG x, SLONG y, SLONG z)
+{
+    UWORD index;
+
+    //
+    // Create a fight test dummy.
+    //
+
+    index = PCOM_create_person(
+        PERSON_THUG_RED, //(GAME_TURN&1)?PERSON_THUG:PERSON_SOLDIER,
+        0,
+        0,
+        PCOM_AI_GANG,
+        0,
+        s_fight_thug_skill % 16,
+        PCOM_MOVE_WANDER,
+        0,
+        PCOM_BENT_FIGHT_BACK,
+        0,
+        0,
+        0,
+        x,
+        y,
+        z,
+        0, 0);
+
+    // No free person slot (e.g. after many "thug" commands): nothing to set up.
+    if (!index)
+        return;
+
+    extern void PCOM_set_person_ai_kill_person(Thing * p_person, Thing * p_target, SLONG alert_gang);
+    PCOM_set_person_ai_kill_person(TO_THING(index), NET_PERSON(0), 0);
+
+    s_fight_thug_skill += 2;
+}
+
+// F1+Shift+A: one thug at the original's spot — a random point up to ~7.5 map
+// squares away, mostly to one side of the player.
+static void spawn_fight_test_thug(Thing* darci)
+{
+    spawn_fight_test_thug_at(
+        (darci->WorldPos.X) - (128 << 8) + ((Random() & 0xff) << 11),
+        darci->WorldPos.Y,
+        darci->WorldPos.Z - (128 << 8) + ((Random() & 0xff) << 11));
+}
+
+// Ring the "thug" command spawns on, around the player (raw WorldPos units).
+// 1 metre = 32768 raw: 1 map square = 65536 raw, a "world unit" = map square / 256,
+// UNITS_PER_METER = 128 -> 128 * 256 raw (same as combat_test_mode.cpp). 3..5 m:
+// close enough to be on screen and fight at once, not on top of the player.
+static constexpr SLONG THUG_RING_RAW_PER_METRE = 128 * 256;
+static constexpr SLONG THUG_RING_R_MIN = 3 * THUG_RING_RAW_PER_METRE;
+static constexpr SLONG THUG_RING_R_SPAN = 2 * THUG_RING_RAW_PER_METRE; // +2 m -> 5 m
+
+// Full circle in the engine's angle units (SIN/COS take 0..2047).
+static constexpr SLONG THUG_RING_FULL_TURN = 2048;
+
+// Console "thug [count]": spawn count fight-test thugs (default 1), spread evenly
+// on a ring around the player (random starting angle and distance per thug).
+static void console_thug_command(const CBYTE* args)
+{
+    Thing* darci = NET_PERSON(0);
+    if (!darci)
+        return;
+
+    int count = 1;
+    sscanf(args, "%d", &count);
+    if (count < 1)
+        count = 1;
+    if (count > THUG_CMD_MAX_COUNT)
+        count = THUG_CMD_MAX_COUNT;
+
+    const SLONG start_angle = Random() % THUG_RING_FULL_TURN;
+    for (int n = 0; n < count; n++) {
+        const SLONG angle = (start_angle + n * THUG_RING_FULL_TURN / count) % THUG_RING_FULL_TURN;
+        const SLONG r = THUG_RING_R_MIN + (SLONG)(Random() % THUG_RING_R_SPAN);
+        // 64-bit: SIN/COS are 16.16 fixed and r is ~1e5 raw units, so the product
+        // overflows 32-bit; >>16 undoes the fixed-point scale.
+        spawn_fight_test_thug_at(
+            darci->WorldPos.X + (SLONG)(((int64_t)SIN(angle) * r) >> 16),
+            darci->WorldPos.Y,
+            darci->WorldPos.Z + (SLONG)(((int64_t)COS(angle) * r) >> 16));
+    }
+}
+
+// Debug skeleton overlay on/off (F1+B, console "skeleton").
+static void toggle_skeleton_overlay()
+{
+    g_skin_debug_draw_skeleton = !g_skin_debug_draw_skeleton;
+    CONSOLE_status(g_skin_debug_draw_skeleton
+            ? (CBYTE*)"Skeleton overlay: ON"
+            : (CBYTE*)"Skeleton overlay: OFF");
+}
+
 // uc_orig: parse_console (fallen/Source/Controls.cpp)
 // Executes a single debug-console line (entered via F9 in-game).
 // Parses the first whitespace-delimited token as a command name and dispatches via cmd_list[].
@@ -179,9 +414,10 @@ void parse_console(CBYTE* str)
             // same way `win` already was — these names are short and could be typed
             // by accident (`lose`, `fade`, `world`, `break`...). EXEMPT (run without
             // debug mode): the mode toggle itself (`bangunsnotgames`, cases 10/24)
-            // and the player cheats (cases 26+ — bloodofkings / shieldofsteel /
+            // and the player cheats (cases 26-29 — bloodofkings / shieldofsteel /
             // weneedguns / losttrack, intended for players without debug mode).
-            const bool console_cmd_exempt = (i == 10) || (i == 24) || (i >= 26);
+            // Later commands (30+) are debug-only again.
+            const bool console_cmd_exempt = (i == 10) || (i == 24) || (i >= 26 && i <= 29);
             if (!console_cmd_exempt && !allow_debug_keys) {
                 return;
             }
@@ -400,6 +636,21 @@ void parse_console(CBYTE* str)
                 break;
             case 29: // losttrack — max ammo for all weapon types
                 cheat_apply_max_ammo();
+                break;
+
+            // OpenChaos debug commands (debug mode only), e.g. for --script
+            // launch files (task #143).
+            case 30: // model <type> [variant] — switch the player's model
+                console_model_command(console_args(str, ptr));
+                break;
+            case 31: // skeleton — toggle the debug skeleton overlay
+                toggle_skeleton_overlay();
+                break;
+            case 32: // thug [count] — spawn fight-test thugs (same as F1+Shift+A)
+                console_thug_command(console_args(str, ptr));
+                break;
+            case 33: // slowmo — toggle slow motion (same as F1+;)
+                THING_toggle_slow_mo();
                 break;
             }
             return;
@@ -1544,67 +1795,16 @@ void process_controls(void)
                 GAME_STATE = GS_LEVEL_LOST;
             }
         }
-    // Model cycler — N walks a hardcoded per-PersonType list of
-    // (MeshID, PersonID) variants. Each PersonType only supports
-    // certain combinations because:
-    //   • set_person_idle / set_anim_walking / set_anim_running ASSERT
-    //     in person.cpp for CIV with MeshID outside {7,8,9} (and
-    //     similar gates for other types).
-    //   • Each chunk's MultiObject[] only has meshes for the IDs
-    //     gameplay actually uses (mesh_type[] default + pcom.cpp
-    //     spawn-time overrides).
-    //   • PersonID also picks a BodyDef variant (e.g. CIV uses
-    //     PersonID 6..9 for clothing/skin from alloc_person).
-    //
-    // The list below mirrors the (MeshID, PersonID) pairs the original
-    // game produces at spawn (mesh_type[] + pcom.cpp + alloc_person CIV
-    // randomisation). Press N walks within a type, wrap to next type.
-    struct ModelVariant {
-        int8_t mesh_id;
-        int8_t person_id;
-    };
-    struct ModelVariantSet {
-        int n;
-        ModelVariant v[8];
-    };
-    constexpr ModelVariantSet VARIANTS[PERSON_NUM_TYPES] = {
-        { 1, { { 0, 0 } } }, // DARCI
-        { 1, { { 0, 0 } } }, // ROPER
-        { 1, { { 4, 0 } } }, // COP
-        { 6, { { 7, 6 }, { 7, 7 }, { 7, 8 }, { 7, 9 }, { 8, 0 }, { 9, 0 } } }, // CIV — 4 BodyDef × MeshID=7 + MeshID 8/9
-        { 3, { { 0, 0 }, { 1, 0 }, { 2, 0 } } }, // THUG_RASTA (pcom Random()%3)
-        { 1, { { 1, 0 } } }, // THUG_GREY
-        { 1, { { 2, 0 } } }, // THUG_RED
-        { 1, { { 1, 0 } } }, // SLAG_TART
-        { 1, { { 2, 0 } } }, // SLAG_FATUGLY
-        { 1, { { 3, 0 } } }, // HOSTAGE
-        { 1, { { 3, 0 } } }, // MECHANIC
-        { 1, { { 6, 0 } } }, // TRAMP
-        { 1, { { 5, 0 } } }, // MIB1
-        { 1, { { 5, 0 } } }, // MIB2
-        { 1, { { 5, 0 } } }, // MIB3
-    };
-    static int s_model_cycle_type = PERSON_DARCI;
-    static int s_model_cycle_variant = 0;
+    // Model cycler — N walks MODEL_VARIANTS (see there): next variant of the
+    // current type, wrapping to the next type.
     if (input_debug_modifier_active() && input_key_just_pressed(ACT_BANG_CYCLE_PLAYER_MODEL_KKEY)) {
-        Thing* darci_thing = NET_PERSON(0);
-        if (darci_thing && darci_thing->Genus.Person && darci_thing->Draw.Tweened) {
-            // Advance variant within type; wrap to next type when out.
-            s_model_cycle_variant++;
-            if (s_model_cycle_variant >= VARIANTS[s_model_cycle_type].n) {
-                s_model_cycle_variant = 0;
-                s_model_cycle_type = (s_model_cycle_type + 1) % PERSON_NUM_TYPES;
-            }
-            const ModelVariant& mv = VARIANTS[s_model_cycle_type].v[s_model_cycle_variant];
-
-            const UBYTE new_anim_type = anim_type[s_model_cycle_type];
-            darci_thing->Genus.Person->PersonType = s_model_cycle_type;
-            darci_thing->Genus.Person->AnimType = new_anim_type;
-            darci_thing->Draw.Tweened->TheChunk = &game_chunk[new_anim_type];
-            darci_thing->Draw.Tweened->MeshID = (UBYTE)mv.mesh_id;
-            darci_thing->Draw.Tweened->PersonID = (UBYTE)mv.person_id;
-            set_person_idle(darci_thing);
+        int type = s_model_cycle_type;
+        int variant = s_model_cycle_variant + 1;
+        if (variant >= MODEL_VARIANTS[type].n) {
+            variant = 0;
+            type = (type + 1) % PERSON_NUM_TYPES;
         }
+        apply_player_model(type, variant);
     }
     // Skeleton overlay — B toggles the per-bone debug skeleton draw
     // (lines + per-bone wireframe spheres at joints). Keeper debug
@@ -1617,10 +1817,7 @@ void process_controls(void)
     // pressing H would fire both handlers. B avoids that and reads as
     // "Bones".
     if (input_debug_modifier_active() && input_key_just_pressed(ACT_BANG_TOGGLE_SKELETON_OVERLAY_KKEY)) {
-        g_skin_debug_draw_skeleton = !g_skin_debug_draw_skeleton;
-        CONSOLE_status(g_skin_debug_draw_skeleton
-                ? (CBYTE*)"Skeleton overlay: ON"
-                : (CBYTE*)"Skeleton overlay: OFF");
+        toggle_skeleton_overlay();
     }
 
     // Persistent status line. "Model: X" only shown in debug mode and
@@ -1630,11 +1827,6 @@ void process_controls(void)
     // applies we clear the status iff we wrote it last tick (CONSOLE_status
     // is a shared slot — only stomp our own message, not someone else's).
     {
-        static const char* const k_person_names[PERSON_NUM_TYPES] = {
-            "DARCI", "ROPER", "COP", "CIV", "THUG_RASTA", "THUG_GREY",
-            "THUG_RED", "SLAG_TART", "SLAG_FATUGLY", "HOSTAGE",
-            "MECHANIC", "TRAMP", "MIB1", "MIB2", "MIB3"
-        };
         static bool s_wrote_status = false;
         const bool non_default = (s_model_cycle_type != PERSON_DARCI)
             || (s_model_cycle_variant != 0);
@@ -2421,36 +2613,8 @@ void process_controls(void)
     }
 
     if (ShiftFlag) {
-        static int skill = 0;
         if (input_key_just_pressed(ACT_BANG_SPAWN_FIGHT_THUG_KKEY)) {
-            UWORD index;
-
-            //
-            // Create a fight test dummy.
-            //
-
-            index = PCOM_create_person(
-                PERSON_THUG_RED, //(GAME_TURN&1)?PERSON_THUG:PERSON_SOLDIER,
-                0,
-                0,
-                PCOM_AI_GANG,
-                0,
-                skill % 16,
-                PCOM_MOVE_WANDER,
-                0,
-                PCOM_BENT_FIGHT_BACK,
-                0,
-                0,
-                0,
-                (darci->WorldPos.X) - (128 << 8) + ((Random() & 0xff) << 11),
-                darci->WorldPos.Y,
-                darci->WorldPos.Z - (128 << 8) + ((Random() & 0xff) << 11),
-                0, 0);
-
-            extern void PCOM_set_person_ai_kill_person(Thing * p_person, Thing * p_target, SLONG alert_gang);
-            PCOM_set_person_ai_kill_person(TO_THING(index), NET_PERSON(0), 0);
-
-            skill += 2;
+            spawn_fight_test_thug(darci);
         }
 
         if (input_key_just_pressed(ACT_BANG_SPAWN_BODYGUARD_KKEY)) {

@@ -19,6 +19,9 @@
 #include "engine/input/input_frame.h"
 #include "engine/input/keyboard_globals.h" // ControlFlag
 #include "game/action_map/act_menu.h" // ACT_MENU_*
+#include "game/dev_launch.h" // DEVLAUNCH_take_mission
+
+#include <stdio.h> // fprintf
 
 // Enable the new frontend menu system (vs old attract demo playback).
 // uc_orig: NEW_FRONTEND (fallen/Source/Attract.cpp)
@@ -32,6 +35,20 @@ extern BOOL text_fudge;
 
 // uc_orig: do_start_menu (fallen/Source/frontend.cpp)
 extern SLONG do_start_menu(void);
+
+// Leave the menu for the mission that has just been set up: switch to play state,
+// show the loading screen, stop the menu sound. Shared by the map screen's mission
+// start and the --mission launch option (task #143).
+static void attract_enter_mission()
+{
+    GAME_STATE &= ~GS_ATTRACT_MODE;
+    GAME_STATE |= GS_PLAY_GAME;
+    go_into_game = UC_TRUE;
+
+    ATTRACT_loadscreen_init();
+
+    stop_all_fx_and_music();
+}
 
 // Main attract/frontend loop. Runs the main menu (FRONTEND_loop) until the player starts a mission.
 // Sets GAME_STATE flags and calls ATTRACT_loadscreen_init() when a mission is selected.
@@ -79,6 +96,20 @@ reinit_because_of_language_change:
     extern SLONG TEXTURE_page_water;
     ge_bind_texture(TEXTURE_get_handle(TEXTURE_page_water));
 
+    // Developer launch (--mission, task #143): on the first visit to the menu, start
+    // that mission right away — the same as the STARTS_START case below. If the
+    // mission isn't found, the menu opens as usual.
+    if (!go_into_game) {
+        const char* dev_mission = DEVLAUNCH_take_mission();
+        if (dev_mission) {
+            if (FRONTEND_start_mission_by_name(dev_mission)) {
+                attract_enter_mission();
+            } else {
+                fprintf(stderr, "[devlaunch] mission not found: %s\n", dev_mission);
+            }
+        }
+    }
+
     y = 500;
     while (SHELL_ACTIVE && (GAME_STATE & GS_ATTRACT_MODE)) {
 
@@ -125,15 +156,9 @@ reinit_because_of_language_change:
                 switch (res) {
                 case STARTS_PSX:
                     break;
-                case STARTS_START: {
-                    GAME_STATE &= ~GS_ATTRACT_MODE;
-                    GAME_STATE |= GS_PLAY_GAME;
-                    go_into_game = UC_TRUE;
-
-                    ATTRACT_loadscreen_init();
-
-                    stop_all_fx_and_music();
-                } break;
+                case STARTS_START:
+                    attract_enter_mission();
+                    break;
                 case STARTS_PLAYBACK:
                     GAME_STATE &= ~GS_ATTRACT_MODE;
                     GAME_STATE |= GS_PLAY_GAME;
