@@ -1,14 +1,13 @@
 # 2 — Translate the living docs to English
 
-- Status: 🔵 open
+- Status: 🟡 done, awaiting confirmation
 - Area: project
 - Tags: feature
 - Created: 2026-10-27
 - Related: step of plan [#1](1-plan-getting-back-to-the-project-after.md)
 
 ## Description
-Everything written into the repo is in English (the repo is public; the assistant still talks to the user in
-Russian). `archive/` is NOT translated — it stays as is.
+Everything written into the repo is in English (the repo is public). `archive/` is NOT translated — it stays as is.
 
 Scope as of 2026-10-27 (lines containing Cyrillic):
 - `docs/topics/dualsense/` — ~2600 lines: `daidr_dualsense_tester_review.md` (990), `own_dualsense_lib_plan.md`
@@ -27,3 +26,13 @@ Scope as of 2026-10-27 (lines containing Cyrillic):
   to `archive/new_game_devlog/dualsense_libs_reference/`; the DualSense part left to translate is
   `dualsense_protocol_reference.md`, `dualsense_adaptive_trigger_facts.md`, `lib_scope.md` (README and
   `dualsense_hardware_quirks.md` are already English).
+- 2026-12-22: all of `docs/topics/` (resource formats, debug keys, cut features, x64 notes, the three DualSense docs)
+  and `tools/coan/usage.md` translated — no Cyrillic left in `docs/` or `tools/coan/`. Translation only, content
+  unchanged (two unclosed code fences in `model_format.md` were closed). Then the code comments (32 lines in 19
+  files, comments only) and the Russian sentences inside the `screenshot`, `release`, `review` and `asan` skills.
+  What stays Russian on purpose: skill trigger words and example user phrases. Quotes of Russian section titles of
+  `archive/` docs were translated too, so grepping the archive for them needs the Russian wording (archive stays
+  Russian).
+- Noticed while translating, not fixed: `animation_format.md` says the original uses vertex morphing with no bones,
+  but its own structures (per-part rotation matrix + offset + parent per keyframe) describe rigid body parts moved
+  by a hierarchy. Check against the code before the Blender bridge of plan #144 relies on it.

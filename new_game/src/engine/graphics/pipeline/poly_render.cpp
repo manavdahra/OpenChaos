@@ -1264,7 +1264,7 @@ void POLY_init_render_states()
                 if (ii < TEXTURE_page_num_standard && !(draw_3d && (ii == 510 || ii == 511))) {
                     SET_TEXTURE((ii));
 
-                    // Phase C migration (render_batching_plan.md Шаг 3.2):
+                    // Phase C migration (render_batching_plan.md Step 3.2):
                     // when this page is the BASE of a 2PASS pair (the
                     // legacy mechanism that auto-duplicated submissions
                     // onto page+1 to overlay an emissive / window texture),

@@ -135,7 +135,7 @@
 // History of dead-ends we already walked (armed gate, release-settle,
 // post-fire cooldown, split mode/fire lockout, MIN_PRESS_DURATION,
 // pending buffer, pre-release fire) is in the devlog section
-// "Подходы которые пробовали" and later handoff sections. Do not
+// "Approaches that were tried" (Russian heading in that archived doc) and later handoff sections. Do not
 // reinvent those without re-reading why each broke R1/R2/R3.
 //
 // ===========================================================================
@@ -576,8 +576,8 @@ void weapon_feel_init()
     constexpr uint8_t PISTOL_CLICK_START = 4;
     // end=9 makes the pulse zone reach the trigger's full press stop.
     // With end=8 a fully bottomed-out R2 (zone 9) sits past the effect
-    // and the pulse goes silent — the user felt this as "выключается
-    // при вжимании в пол".
+    // and the pulse goes silent — the user felt this as "it switches off
+    // when pressed to the floor".
     constexpr uint8_t AK47_MACHINE_END = 9;
     // Machine params mirror the input-debug Machine tester defaults —
     // empirically confirmed to produce a clearly felt rattle on real
@@ -622,7 +622,7 @@ void weapon_feel_init()
         // Between-shot pose anim matches what set_person_aim would have
         // assigned on the original AIM_GUN transition (SpecialUse != NULL
         // → ANIM_SHOTGUN_AIM). Unified SHOOT_GUN handler swaps to this
-        // after the shoot anim ends so persona still "колбасится"
+        // after the shoot anim ends so the character still jitters
         // visually (SHOOT pose → aim pose → SHOOT pose per cycle) even
         // though the state machine no longer bounces through AIM_GUN.
         /*aim_interlude_anim*/ ANIM_SHOTGUN_AIM,
@@ -680,7 +680,7 @@ void weapon_feel_init()
         /*xbox_rumble_low_percent*/ 100, // single-motor low-only (unchanged)
         /*xbox_rumble_high_percent*/ 0,
         /*trigger_effect*/ TriggerEffectType::Weapon,
-        /*trigger_start_zone*/ 3, // resistance starts early (feel the "упор")
+        /*trigger_start_zone*/ 3, // resistance starts early (feel the "stop")
         /*trigger_end_zone*/ 6,
         /*trigger_strength*/ 7, // stronger than pistol (=5) — shotgun is heavier
         /*machine_amp_a*/ 0,

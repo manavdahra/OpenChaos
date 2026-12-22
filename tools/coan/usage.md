@@ -1,62 +1,62 @@
-# coan — документация и инструкция использования
+# coan — documentation and usage instructions
 
-**coan** (The C Preprocessor Chainsaw) — утилита для статического анализа и упрощения C/C++ кода
-на основе конфигурации препроцессора.
+**coan** (The C Preprocessor Chainsaw) — a utility for static analysis and simplification of C/C++ code
+based on a preprocessor configuration.
 
-Исполняемый файл: `tools/coan/coan.exe` (Windows x64)
-Официальный сайт: https://coan2.sourceforge.net/
-
----
-
-## Что делает
-
-Принимает набор флагов `-D` (определить макрос) и `-U` (undefinить макрос), статически вычисляет
-все `#if`/`#ifdef`/`#ifndef` условия в исходниках и удаляет мёртвые ветки вместе с директивами.
-
-Корректно обрабатывает сложные условия:
-- `#if !defined(TARGET_DC) && defined(_DEBUG)` → при `-UTARGET_DC` упрощается до `#ifdef _DEBUG`
-- `#if defined(PSX) || defined(TARGET_DC)` → при `-UPSX -UTARGET_DC` весь блок удаляется
-- Вложенные `#ifdef` — обрабатывает правильно
+Executable: `tools/coan/coan.exe` (Windows x64)
+Official site: https://coan2.sourceforge.net/
 
 ---
 
-## Синтаксис команды
+## What it does
+
+It takes a set of `-D` (define a macro) and `-U` (undefine a macro) flags, statically evaluates
+all `#if`/`#ifdef`/`#ifndef` conditions in the sources and removes the dead branches together with the directives.
+
+It handles complex conditions correctly:
+- `#if !defined(TARGET_DC) && defined(_DEBUG)` → with `-UTARGET_DC` it simplifies to `#ifdef _DEBUG`
+- `#if defined(PSX) || defined(TARGET_DC)` → with `-UPSX -UTARGET_DC` the whole block is removed
+- Nested `#ifdef` — handled correctly
+
+---
+
+## Command syntax
 
 ```
-coan source [флаги] --no-transients --filter cpp,c,h,hpp --recurse <папка>
+coan source [flags] --no-transients --filter cpp,c,h,hpp --recurse <folder>
 ```
 
-`source` с `--recurse` редактирует файлы на месте (in-place). Бэкап — через git (`git diff` после запуска).
+`source` with `--recurse` edits files in place. Backup — via git (`git diff` after the run).
 
 ---
 
-## Флаги
+## Flags
 
-| Флаг | Значение |
+| Flag | Meaning |
 |------|----------|
-| `-DSYMBOL` | Считать SYMBOL определённым |
-| `-USYMBOL` | Считать SYMBOL неопределённым (удалить его ветки) |
-| `--no-transients` | Игнорировать `#define`/`#undef` внутри самих файлов — смотреть только на флаги командной строки |
-| `--filter cpp,c,h,hpp` | Обрабатывать только эти расширения |
-| `--recurse` | Рекурсивно по папкам |
+| `-DSYMBOL` | Treat SYMBOL as defined |
+| `-USYMBOL` | Treat SYMBOL as undefined (remove its branches) |
+| `--no-transients` | Ignore `#define`/`#undef` inside the files themselves — look only at the command-line flags |
+| `--filter cpp,c,h,hpp` | Process only these extensions |
+| `--recurse` | Recurse into folders |
 
-**`--no-transients` нужен всегда** в нашем проекте: мы задаём конфигурацию явно,
-внутрифайловые define'ы не должны на неё влиять.
-
----
-
-## Коды выхода
-
-Exit code 19 при использовании `--no-transients` — норма. Это просто предупреждение
-"Use at your own risk", не ошибка. Файлы обрабатываются корректно.
+**`--no-transients` is always needed** in our project: we set the configuration explicitly,
+in-file defines must not affect it.
 
 ---
 
-## После каждого запуска coan
+## Exit codes
 
-Обязательно выполнить `git status` и проверить нет ли файлов вида `coan_out_NNNNNN`.
-Они появляются когда coan не смог обработать файл до конца (например, orphan `#endif`) и не переименовал
-временный выходной файл в оригинал. Такие файлы — мусор, удалять:
+Exit code 19 when using `--no-transients` is normal. It's just a
+"Use at your own risk" warning, not an error. The files are processed correctly.
+
+---
+
+## After every coan run
+
+Always run `git status` and check for files like `coan_out_NNNNNN`.
+They appear when coan couldn't process a file to the end (e.g. an orphan `#endif`) and didn't rename
+the temporary output file to the original. Such files are garbage, delete them:
 
 ```
 find new_game -name "coan_out_*" -delete
@@ -64,19 +64,19 @@ find new_game -name "coan_out_*" -delete
 
 ---
 
-## Известные риски и нюансы
+## Known risks and nuances
 
-- **Include-файлы не парсятся** — define'ы из заголовков coan не видит. Не проблема: все
-  нужные флаги передаются явно через `-D`/`-U`.
-- **Макросы не разворачиваются** — `#if SOME_MACRO > 0` где `SOME_MACRO` определён через другой
-  макрос coan может не вычислить. При обнаружении таких мест — фиксить вручную после прогона.
-- **Лишние пустые строки** — после удаления блоков coan может оставить пустые строки. Некритично.
+- **Include files are not parsed** — coan doesn't see defines from headers. Not a problem: all
+  the needed flags are passed explicitly via `-D`/`-U`.
+- **Macros are not expanded** — coan may fail to evaluate `#if SOME_MACRO > 0` where `SOME_MACRO` is defined via another
+  macro. If such places are found — fix them by hand after the run.
+- **Extra blank lines** — after removing blocks coan may leave blank lines. Not critical.
 
 ---
 
-## Полезные команды диагностики
+## Useful diagnostic commands
 
-Посмотреть все директивы препроцессора в проекте (без изменений):
+List all preprocessor directives in the project (without changes):
 ```
 tools\coan.exe symbols --ifs --once-only --gag error --filter cpp,c,h,hpp --recurse new_game/fallen
 ```

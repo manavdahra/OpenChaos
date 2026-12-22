@@ -4233,7 +4233,7 @@ void set_person_shoot(Thing* p_person, UWORD shoot_target)
     // stay there for the remainder of the AK47 auto-fire burst — the
     // visible "freeze on first/last frame" bug. Resetting per cycle
     // reproduces the original MuckyFoot "body shakes with each shot"
-    // feel (persona колбасится): anim plays as far as the 4-tick
+    // feel (the character jitters): anim plays as far as the 4-tick
     // Timer1 cycle allows, then snaps back to frame 0 on re-fire.
     set_anim(p_person, anim);
     p_person->Genus.Person->Action = ACTION_SHOOT;
@@ -11702,7 +11702,7 @@ void fn_person_gun(Thing* p_person)
         // (set_person_aim cleared the flags + set aim anim); the unified
         // Timer1-decrement design collapses that into a single state, so
         // the flag clear and anim swap live together here. The alternation
-        // SHOOT→AIM→SHOOT→AIM still reproduces the "колбасится" visual
+        // SHOOT→AIM→SHOOT→AIM still reproduces the jittering visual
         // for weapons with aim_interlude_anim set (AK47). Pistol / shotgun
         // leave aim_interlude_anim=0 and only get the flag clear — their
         // Timer1 expires shortly after anim end anyway so no visible

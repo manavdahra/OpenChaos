@@ -1,78 +1,78 @@
-# Вырезанные и отключённые фичи в оригинальном коде
+# Cut and disabled features in the original code
 
-Факты о статусе фич в пре-релизной кодовой базе.
+Facts about the status of features in the pre-release codebase.
 
 ---
 
-## Статус кодовой базы
+## Status of the codebase
 
-`original_game/` — **пре-релизный snapshot**, не финальный релиз.
-Из README Mike Diskett:
+`original_game/` is a **pre-release snapshot**, not the final release.
+From Mike Diskett's README:
 > *"This is a snapshot of the source code recently retreived from an old SourceSafe backup"*
 > *"the source data used by the editor/Engine is likely somewhat different to the data used by the final disk image"*
 
-- Некоторые фичи закомментированы здесь, но **работают в финальной PS1/PC игре**
-- Баги и артефакты рендеринга в этой версии могут быть исправлены в финале
-- **Нельзя считать "закомментированный код = вырезанная фича"**
-- Эталон: Steam PC ресурсы + воспоминания пользователя о PS1 финале
-- При необходимости — YouTube лонгплей или PS1 эмулятор (пользователь проверит конкретный уровень)
+- Some features are commented out here but **work in the final PS1/PC game**
+- Bugs and rendering artifacts in this version may be fixed in the final
+- **Don't assume "commented-out code = cut feature"**
+- Reference: the Steam PC resources + the user's memories of the PS1 final
+- If needed — a YouTube longplay or a PS1 emulator (the user will check a specific level)
 
 ---
 
-## Фичи, подтверждённые Mike Diskett как "never shipped"
+## Features confirmed by Mike Diskett as "never shipped"
 
 > *"Theres code for features that never shipped like a motorbike and a grappling hook with rope physics"*
 > *"once upon a time the building all had procedural internals, also sewer systems.."*
 
-| Фича | Код в базе | Статус |
+| Feature | Code in the base | Status |
 |------|-----------|--------|
-| Мотоцикл (BIKE) | bike.cpp, ~15 файлов | Не вошёл в финальную игру |
-| Кошка-гарпун | hook.cpp (256-точечная верёвка) | Не вошёл в финальную игру |
-| Канализация | sewer.cpp, ns.cpp | Не вошла в финальную игру |
-| Процедурные интерьеры | building.cpp (частично) | Не вошли в финальную игру. ⚠️ Не путать с вручную размещёнными интерьерами уровней (полицейский участок и т.д.) — они в данных уровня и работают |
+| Motorbike (BIKE) | bike.cpp, ~15 files | Didn't make it into the final game |
+| Grappling hook | hook.cpp (256-point rope) | Didn't make it into the final game |
+| Sewers | sewer.cpp, ns.cpp | Didn't make it into the final game |
+| Procedural interiors | building.cpp (partially) | Didn't make it into the final game. ⚠️ Not to be confused with the hand-placed level interiors (police station etc.) — they are in the level data and work |
 
 ---
 
-## Другие вырезанные/отключённые фичи
+## Other cut/disabled features
 
-| Фича | Статус в кодовой базе |
+| Feature | Status in the codebase |
 |------|----------------------|
-| Мультиплеер / split-screen | Спланирован (CTF mode, MAX_PLAYERS=2), в финале отключён |
-| GS_REPLAY (demo/replay режим) | Есть в коде, в игру не вошло |
-| Zipwire / тросы | Закомментирован в пре-релизе — **артефакт пре-релиза, есть в финальной игре** (подтверждено: первый уровень, тренировочная полоса) |
-| Симуляция ткани (cloth.cpp) | `CLOTH_process()` — тело функции в `#if 0`. Verlet-интеграция, пружинные связи. Структуры и API есть, логика отключена |
-| Indoor navigation AI (inside2.cpp) | `INSIDE2_mav_nav_calc()` — ~400 строк в `#if 0`. Навигация NPC внутри зданий |
-| Heartbeat HUD (panel.cpp) | `PANEL_do_heartbeat()` — ~260 строк в `#if 0`. Монитор сердечного ритма. Заменён обычной шкалой HP (подтверждено TCRF) |
-| 3D компас (panel.cpp) | `PANEL_draw_compass()` + `PANEL_draw_compass_angle()` — ~100 строк в `#if 0`. HUD компас |
-| Портреты врагов (overlay.cpp) | `track_enemy()` — тело в `#ifdef OLD_POO`. Старая HUD-система: портреты лиц + HP-полоска в углу экрана. Заменена floating HP bar над головой (PANEL_draw_local_health) |
-| Цифры урона (DAMAGE_TEXT) | `#ifdef DAMAGE_TEXT` блоки в aeng.cpp. Плавающие числа урона над персонажами в 3D. В финале убраны (подтверждено TCRF) |
-| TCP/IP консоль (console.cpp) | ~215 строк в `#if 0 / #ifndef FINAL`. Удалённая отладочная консоль |
-| 3D шрифты (Font3D) | font3d.h/font3d.cpp — весь класс в `#if 0`. Использовался в briefing, pause, startscr — все вызовы мёртвые |
-| Aureal A3D звук | `USE_A3D` в Sound.h, A3DManager.cpp. 3D-аудио Aureal. Компания обанкротилась в 2000, технология мертва |
-| Force Feedback | FFManager.h/FFManager.cpp — не реализован (пустые файлы, только скелет) |
-| Ray система | ray.cpp — ~1400 строк в `#if 0` ("Intel C compiler barfs"). RAY_ функции нигде не вызываются |
-| ENV система | Env.cpp — всё содержимое (ENV_load и др.) в `#if 0` |
-| Attract mode (DDEngine) | DDEngine/Source/Attract.cpp — режим демонстрации, вырезан |
-| Шарики (Balloon.cpp) | Код полный, но `load_prim_object(PRIM_OBJ_BALLOON)` закомментировано в ob.cpp. Пользователь не видел шариков в PC лонгплее |
-| Старая камера (cam.cpp) | Весь файл в `#ifdef DOG_POO` — никогда не компилировался. Заменена FC (Final Camera) в fc.cpp |
-| Старая AI команда (Command.cpp) | Legacy AI-командная система. Заменена PCOM в финале. Не в vcxproj |
-| Software renderer (sw.cpp/tom.cpp) | Включал tom.cpp 3 раза для генерации вариантов. Не в vcxproj, мёртвый |
-| Thug old AI (Thug.cpp) | `fn_thug_normal()` — тело в `#if 0`. Старая waypoint AI для бандитов |
+| Multiplayer / split-screen | Planned (CTF mode, MAX_PLAYERS=2), disabled in the final |
+| GS_REPLAY (demo/replay mode) | Present in the code, didn't make it into the game |
+| Zipwire / cables | Commented out in the pre-release — **a pre-release artifact, present in the final game** (confirmed: first level, the training course) |
+| Cloth simulation (cloth.cpp) | `CLOTH_process()` — function body in `#if 0`. Verlet integration, spring links. The structures and API exist, the logic is disabled |
+| Indoor navigation AI (inside2.cpp) | `INSIDE2_mav_nav_calc()` — ~400 lines in `#if 0`. NPC navigation inside buildings |
+| Heartbeat HUD (panel.cpp) | `PANEL_do_heartbeat()` — ~260 lines in `#if 0`. A heart-rate monitor. Replaced by a regular HP bar (confirmed by TCRF) |
+| 3D compass (panel.cpp) | `PANEL_draw_compass()` + `PANEL_draw_compass_angle()` — ~100 lines in `#if 0`. HUD compass |
+| Enemy portraits (overlay.cpp) | `track_enemy()` — body in `#ifdef OLD_POO`. The old HUD system: face portraits + an HP bar in the screen corner. Replaced by a floating HP bar above the head (PANEL_draw_local_health) |
+| Damage numbers (DAMAGE_TEXT) | `#ifdef DAMAGE_TEXT` blocks in aeng.cpp. Floating damage numbers above characters in 3D. Removed in the final (confirmed by TCRF) |
+| TCP/IP console (console.cpp) | ~215 lines in `#if 0 / #ifndef FINAL`. A remote debug console |
+| 3D fonts (Font3D) | font3d.h/font3d.cpp — the whole class in `#if 0`. Used in briefing, pause, startscr — all calls are dead |
+| Aureal A3D sound | `USE_A3D` in Sound.h, A3DManager.cpp. Aureal 3D audio. The company went bankrupt in 2000, the technology is dead |
+| Force Feedback | FFManager.h/FFManager.cpp — not implemented (empty files, only a skeleton) |
+| Ray system | ray.cpp — ~1400 lines in `#if 0` ("Intel C compiler barfs"). RAY_ functions are not called anywhere |
+| ENV system | Env.cpp — all contents (ENV_load etc.) in `#if 0` |
+| Attract mode (DDEngine) | DDEngine/Source/Attract.cpp — demo mode, cut |
+| Balloons (Balloon.cpp) | The code is complete, but `load_prim_object(PRIM_OBJ_BALLOON)` is commented out in ob.cpp. The user didn't see balloons in a PC longplay |
+| Old camera (cam.cpp) | The whole file in `#ifdef DOG_POO` — never compiled. Replaced by FC (Final Camera) in fc.cpp |
+| Old AI commands (Command.cpp) | Legacy AI command system. Replaced by PCOM in the final. Not in the vcxproj |
+| Software renderer (sw.cpp/tom.cpp) | Included tom.cpp 3 times to generate variants. Not in the vcxproj, dead |
+| Thug old AI (Thug.cpp) | `fn_thug_normal()` — body in `#if 0`. Old waypoint AI for bandits |
 
 ---
 
-## Неиспользуемые объекты (файлы есть, в игре недоступны)
+## Unused objects (the files exist, unavailable in the game)
 
-- **Bat** (`anim001.all`) — есть AI, нет текстур; не спаунится (только в демо)
-- **Gargoyle** (`anim002.all`, `gargoyle1.all`) — работает, не используется в миссиях
-- **Tank** (`prim099`), **Plane** (`prim388`) — модели без нативных текстур
+- **Bat** (`anim001.all`) — has AI, no textures; doesn't spawn (only in the demo)
+- **Gargoyle** (`anim002.all`, `gargoyle1.all`) — works, not used in missions
+- **Tank** (`prim099`), **Plane** (`prim388`) — models without native textures
 
 ---
 
-## Особенности прототипа vs финал (из TCRF)
+## Prototype vs final differences (from TCRF)
 
-- Прототип: монитор сердечного ритма + цветная рамка урона → финал: обычная шкала HP
-- Прототип: цифры урона над врагами → убраны в финале
-- Прототип: neck snap из-за спины → финал: обычный удар по шее
-- Прототип: treasure items → финал: полицейские значки
-- Прототип: мультиплеер в главном меню → финал: убран
+- Prototype: heart-rate monitor + colored damage frame → final: a regular HP bar
+- Prototype: damage numbers above enemies → removed in the final
+- Prototype: neck snap from behind → final: a regular hit to the neck
+- Prototype: treasure items → final: police badges
+- Prototype: multiplayer in the main menu → final: removed

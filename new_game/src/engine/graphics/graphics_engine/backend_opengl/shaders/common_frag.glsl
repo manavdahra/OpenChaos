@@ -36,7 +36,7 @@ uniform int       u_tex_has_alpha;
 uniform int       u_farfacet_mode;
 
 // ──────────────────────────────────────────────────────────────────────────
-// Multi-pass overlay composition (render_batching_plan.md Шаг 3.2 / Phase A).
+// Multi-pass overlay composition (render_batching_plan.md Step 3.2 / Phase A).
 //
 // Replaces the legacy "submit the same polygon twice on page+1 with an
 // overlay texture" mechanism (POLY_PAGE_FLAG_2PASS / goto second_page in
@@ -167,7 +167,7 @@ void main()
     }
 
     // Multi-pass overlay composition (Phase A scaffolding — render_batching_plan.md
-    // Шаг 3.2). Composited BEFORE color-key/alpha-test/fog so the overlay
+    // Step 3.2). Composited BEFORE color-key/alpha-test/fog so the overlay
     // contributes the same way it would have if it had been a separate
     // second submit (which is what the legacy 2PASS mechanism did).
     //

@@ -1,75 +1,75 @@
-# Формат файлов освещения — Urban Chaos (.lgt)
+# Lighting file format — Urban Chaos (.lgt)
 
-**Расположение:** `original_game/fallen/Debug/data/Lighting/*.lgt`
-**Функция загрузки:** `fallen/Source/night.cpp::NIGHT_load_ed_file()`
-**Структура ED_Light:** `fallen/Ledit/Headers/ed.h`
-
----
-
-## Назначение
-
-`.lgt` файлы = предварительно размещённые динамические источники света для уровня.
-Создаются в редакторе освещения (Ledit). Загружаются в начале каждой миссии.
+**Location:** `original_game/fallen/Debug/data/Lighting/*.lgt`
+**Loading function:** `fallen/Source/night.cpp::NIGHT_load_ed_file()`
+**ED_Light structure:** `fallen/Ledit/Headers/ed.h`
 
 ---
 
-## Бинарный формат
+## Purpose
+
+`.lgt` files = pre-placed dynamic light sources for a level.
+Created in the lighting editor (Ledit). Loaded at the start of each mission.
+
+---
+
+## Binary format
 
 ```
-[4 байта] SLONG sizeof_ed_light  — размер struct ED_Light (проверка совместимости)
-                                    Старший UWORD = версия (0 = старая, 1+ = новая)
-                                    Младший UWORD = sizeof(ED_Light)
-[4 байта] SLONG ed_max_lights    — количество записей ED_Light в файле
-[4 байта] SLONG sizeof_night_colour — размер struct NIGHT_Colour (проверка)
+[4 bytes] SLONG sizeof_ed_light  — size of struct ED_Light (compatibility check)
+                                    High UWORD = version (0 = old, 1+ = new)
+                                    Low UWORD = sizeof(ED_Light)
+[4 bytes] SLONG ed_max_lights    — number of ED_Light records in the file
+[4 bytes] SLONG sizeof_night_colour — size of struct NIGHT_Colour (check)
 
-[ed_max_lights * sizeof(ED_Light)] ED_Light[]  — массив источников света
+[ed_max_lights * sizeof(ED_Light)] ED_Light[]  — array of light sources
 
-[4 байта] SLONG ed_light_free    — количество неиспользуемых слотов (игнорируется при загрузке)
+[4 bytes] SLONG ed_light_free    — number of unused slots (ignored on load)
 
-── Глобальное освещение уровня ──
-[4 байта] ULONG flag             — NIGHT_FLAG_* битовые флаги (день/ночь и др.)
-[4 байта] ULONG amb_d3d_colour   — D3D-формат ambient цвета (ARGB packed)
-[4 байта] ULONG amb_d3d_specular — D3D-формат specular
-[4 байта] ULONG amb_red          — ambient красный (0-100, масштабируется ×820>>8 = ×3.2)
-[4 байта] ULONG amb_green        — ambient зелёный
-[4 байта] ULONG amb_blue         — ambient синий
-[1 байт]  SBYTE lampost_red      — цвет фонарей (красный)
-[1 байт]  SBYTE lampost_green    — цвет фонарей (зелёный)
-[1 байт]  SBYTE lampost_blue     — цвет фонарей (синий)
-[1 байт]  UBYTE padding          — выравнивание
-[4 байта] SLONG lampost_radius   — радиус действия фонарей (world units)
-[sizeof(NIGHT_Colour)] sky_colour — цвет неба (3 байта: red, green, blue, range 0-63)
+── Global level lighting ──
+[4 bytes] ULONG flag             — NIGHT_FLAG_* bit flags (day/night, etc.)
+[4 bytes] ULONG amb_d3d_colour   — ambient color in D3D format (ARGB packed)
+[4 bytes] ULONG amb_d3d_specular — specular in D3D format
+[4 bytes] ULONG amb_red          — ambient red (0-100, scaled ×820>>8 = ×3.2)
+[4 bytes] ULONG amb_green        — ambient green
+[4 bytes] ULONG amb_blue         — ambient blue
+[1 byte]  SBYTE lampost_red      — street lamp color (red)
+[1 byte]  SBYTE lampost_green    — street lamp color (green)
+[1 byte]  SBYTE lampost_blue     — street lamp color (blue)
+[1 byte]  UBYTE padding          — alignment
+[4 bytes] SLONG lampost_radius   — street lamp radius (world units)
+[sizeof(NIGHT_Colour)] sky_colour — sky color (3 bytes: red, green, blue, range 0-63)
 ```
 
 ---
 
-## Структура ED_Light (20 байт)
+## ED_Light structure (20 bytes)
 
 ```c
 // fallen/Ledit/Headers/ed.h
 typedef struct
 {
-    UBYTE range;    // радиус влияния источника (world units / масштаб)
-    SBYTE red;      // красный компонент (signed, -128..127)
-    SBYTE green;    // зелёный
-    SBYTE blue;     // синий
-    UBYTE next;     // linked list: следующий свет в слоте (редакторный)
-    UBYTE used;     // 1 = активный источник, 0 = пустой слот
-    UBYTE flags;    // LIGHT_FLAGS_INSIDE (1) = только внутри зданий
-    UBYTE padding;  // (был UWORD, сменён на UBYTE)
-    SLONG x;        // позиция X в world units (offset 8, 4-byte aligned)
-    SLONG y;        // позиция Y
-    SLONG z;        // позиция Z
+    UBYTE range;    // radius of influence of the source (world units / scale)
+    SBYTE red;      // red component (signed, -128..127)
+    SBYTE green;    // green
+    SBYTE blue;     // blue
+    UBYTE next;     // linked list: next light in the slot (editor)
+    UBYTE used;     // 1 = active source, 0 = empty slot
+    UBYTE flags;    // LIGHT_FLAGS_INSIDE (1) = only inside buildings
+    UBYTE padding;  // (was a UWORD, changed to a UBYTE)
+    SLONG x;        // position X in world units (offset 8, 4-byte aligned)
+    SLONG y;        // position Y
+    SLONG z;        // position Z
 } ED_Light;
-// sizeof = 8 (8 однобайтовых полей) + 12 (SLONG×3) = 20 байт
+// sizeof = 8 (8 one-byte fields) + 12 (SLONG×3) = 20 bytes
 ```
 
-**Важно:** `sizeof(ED_Light)` = **20 байт** (8 однобайтовых полей + 3×SLONG).
-Файл проверяет совместимость: если `sizeof_ed_light != sizeof(ED_Light)` → загрузка прерывается.
+**Important:** `sizeof(ED_Light)` = **20 bytes** (8 one-byte fields + 3×SLONG).
+The file checks compatibility: if `sizeof_ed_light != sizeof(ED_Light)` → loading is aborted.
 
 ---
 
-## NIGHT_Colour (PC платформа = 3 байта)
+## NIGHT_Colour (PC platform = 3 bytes)
 
 ```c
 // fallen/Headers/Night.h
@@ -77,22 +77,21 @@ typedef struct {
     UBYTE red;    // 0..63 (NIGHT_MAX_BRIGHT = 64)
     UBYTE green;  // 0..63
     UBYTE blue;   // 0..63
-} NIGHT_Colour;   // sizeof = 3 байта на PC
+} NIGHT_Colour;   // sizeof = 3 bytes on PC
 ```
 
-Диапазон 0–63 (не 0–255).
+Range 0–63 (not 0–255).
 
 ---
 
-## Что загружается из .lgt
+## What is loaded from .lgt
 
-После загрузки NIGHT_load_ed_file() устанавливает глобали:
-- `NIGHT_flag` — определяет режим освещения (день/ночь, дождь)
-- `NIGHT_sky_colour` — цвет неба для рендеринга
-- `NIGHT_lampost_radius` / `NIGHT_lampost_red/green/blue` — параметры фонарей
-- NIGHT_ambient() — нормирует ambient: `amb_red * 820 >> 8`
-- NIGHT_slight_create() — создаёт активные статические точечные огни
+After loading, NIGHT_load_ed_file() sets the globals:
+- `NIGHT_flag` — determines the lighting mode (day/night, rain)
+- `NIGHT_sky_colour` — sky color for rendering
+- `NIGHT_lampost_radius` / `NIGHT_lampost_red/green/blue` — street lamp parameters
+- NIGHT_ambient() — normalizes the ambient: `amb_red * 820 >> 8`
+- NIGHT_slight_create() — creates the active static point lights
 
-**Жёстко заданная директория освещения:**
-`ambient_dir = (110, -148, -177)` — используется везде в коде как константа.
-
+**Hard-coded lighting direction:**
+`ambient_dir = (110, -148, -177)` — used everywhere in the code as a constant.

@@ -14,7 +14,7 @@ description: >
 ## When to use
 
 - User **explicitly** says "сделай скрин", "screenshot", "скринь" — just do it
-- You **think** a screenshot would help but user didn't ask — ask first: "Сделать скриншот?"
+- You **think** a screenshot would help but user didn't ask — ask first: "Take a screenshot?"
 - **Never take screenshots without permission**
 
 ## Capture command

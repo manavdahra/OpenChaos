@@ -71,7 +71,7 @@ const GamepadState s_idle_state = make_idle_state();
 InputDebugNav s_nav = {};
 void refresh_nav()
 {
-    // Per-frame edge detection — input_frame's just_pressed gives ровно the
+    // Per-frame edge detection — input_frame's just_pressed gives exactly the
     // same "rising edge in this snapshot" semantic as the previous static-
     // prev pattern.
     s_nav.up = input_key_just_pressed(ACT_MENU_NAV_UP_KKEY);

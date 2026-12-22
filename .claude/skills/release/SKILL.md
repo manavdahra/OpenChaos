@@ -158,7 +158,7 @@ These rules are derived from v0.1.0 and v0.2.0 release notes and must be followe
 **Every time** the user corrects or changes something in the release notes:
 
 1. Make the requested change
-2. **IMMEDIATELY ask:** "Обновить скилл release, чтобы в будущем это учитывалось?"
+2. **IMMEDIATELY ask:** "Update the release skill so this is taken into account in the future?"
 3. If yes — update this SKILL.md accordingly
 
 **This step is mandatory.** Do not forget to ask. User corrections = potential skill improvements.

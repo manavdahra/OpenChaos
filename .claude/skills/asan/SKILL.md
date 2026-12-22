@@ -186,7 +186,7 @@ Real bugs in legacy code that ASan caught. These document patterns to watch for 
 
 ### 10. PCOM_set_person_ai_kill_person ASSERT(0) for civilians (pcom.cpp) — 2026-04-11
 - **Bug**: `ASSERT(0)` when `p_person->PersonType == PERSON_CIV`. Civilians can be sent into combat AI (e.g. inside clubs). Original ASSERT was empty in release builds.
-- **Repro**: enter the club on Gatecrasher mission, bандит стреляет внутри клуба рядом с гражданскими → civilian попадает в combat AI.
+- **Repro**: enter the club on Gatecrasher mission, a bandit shoots inside the club next to civilians → a civilian enters combat AI.
 - **Fix**: replaced `ASSERT(0)` with `return` — civilians skip combat logic.
 - **Original bug**: same in original code. ASSERT was no-op in release, civilian just fell through into combat code (harmless).
 - **Pattern**: ASSERT(0) in original code often guards "shouldn't happen" cases that DO happen in gameplay. Consider replacing with early return or skip instead of keeping fatal ASSERT.
